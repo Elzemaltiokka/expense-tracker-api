@@ -3,11 +3,15 @@ package com.example.demo.controller;
 import com.example.demo.entity.Expense;
 import com.example.demo.service.ExpenseService;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/expenses")
@@ -19,9 +23,25 @@ public class ExpenseController {
         this.expenseService = expenseService;
     }
 
+    // kategori verilirse sadece o kategori, verilmezse hepsi
     @GetMapping
-    public List<Expense> getAllExpenses() {
+    public List<Expense> getAllExpenses(@RequestParam(name = "kategori", required = false) String kategori) {
+        if (kategori != null && !kategori.isBlank()) {
+            return expenseService.getExpensesByCategory(kategori);
+        }
         return expenseService.getAllExpenses();
+    }
+
+    @GetMapping("/tarih-araligi")
+    public List<Expense> getExpensesBetween(
+            @RequestParam("baslangic") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate baslangic,
+            @RequestParam("bitis") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bitis) {
+        return expenseService.getExpensesBetween(baslangic, bitis);
+    }
+
+    @GetMapping("/toplam")
+    public Map<String, BigDecimal> getTotalAmount() {
+        return Map.of("toplam", expenseService.getTotalAmount());
     }
 
     @GetMapping("/{id}")

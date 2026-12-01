@@ -5,6 +5,8 @@ import com.example.demo.exception.ExpenseNotFoundException;
 import com.example.demo.repository.ExpenseRepository;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -36,6 +38,22 @@ public class ExpenseService {
         existingExpense.setKategori(updatedExpense.getKategori());
         existingExpense.setTarih(updatedExpense.getTarih());
         return expenseRepository.save(existingExpense);
+    }
+
+    public List<Expense> getExpensesByCategory(String kategori) {
+        return expenseRepository.findByKategoriIgnoreCase(kategori);
+    }
+
+    public List<Expense> getExpensesBetween(LocalDate baslangic, LocalDate bitis) {
+        if (baslangic.isAfter(bitis)) {
+            throw new IllegalArgumentException("Başlangıç tarihi bitiş tarihinden sonra olamaz");
+        }
+        return expenseRepository.findByTarihBetweenOrderByTarihAsc(baslangic, bitis);
+    }
+
+    public BigDecimal getTotalAmount() {
+        BigDecimal toplam = expenseRepository.sumAllMiktar();
+        return toplam != null ? toplam : BigDecimal.ZERO;
     }
 
     public void deleteExpense(Long id) {

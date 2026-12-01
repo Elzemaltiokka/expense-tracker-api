@@ -37,6 +37,11 @@ public class GlobalExceptionHandler {
                 "İstek gövdesi okunamadı, JSON formatını kontrol edin (tarih: yyyy-MM-dd)", null);
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), null);
+    }
+
     private ResponseEntity<Map<String, Object>> buildResponse(HttpStatus status, String message,
                                                               Map<String, String> fieldErrors) {
         Map<String, Object> body = new LinkedHashMap<>();
