@@ -135,6 +135,32 @@ class ExpenseControllerTest {
     }
 
     @Test
+    void cokEskiVeyaEksiYilliTarihIcin400Doner() throws Exception {
+        for (String tarih : List.of("1899-12-31", "-0001-01-01")) {
+            String json = """
+                    {"baslik": "Eski", "miktar": 10, "kategori": "Diğer", "tarih": "%s"}
+                    """.formatted(tarih);
+
+            mockMvc.perform(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content(json))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.hatalar.tarih").value("Tarih 1900-01-01 öncesi olamaz"));
+        }
+        verify(expenseService, never()).addExpense(any());
+    }
+
+    @Test
+    void enEskiIzinVerilenTarihKabulEdilir() throws Exception {
+        when(expenseService.addExpense(any(Expense.class))).thenReturn(ornekHarcama());
+
+        String json = """
+                {"baslik": "Eski", "miktar": 10, "kategori": "Diğer", "tarih": "1900-01-01"}
+                """;
+
+        mockMvc.perform(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void bozukJsonIcin400Doner() throws Exception {
         String json = """
                 {"baslik": "Kahve", "miktar": 45, "kategori": "Yemek", "tarih": "20-11-2026"}

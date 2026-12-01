@@ -1,5 +1,6 @@
 package com.example.demo.entity;
 
+import com.example.demo.validation.MinDate;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -47,6 +48,7 @@ public class Expense {
 
     @NotNull(message = "Tarih boş olamaz")
     @PastOrPresent(message = "Tarih gelecekte olamaz")
+    @MinDate("1900-01-01") // -0001 gibi yıllar veritabanına yanlış kaydediliyordu
     @Column(nullable = false)
     private LocalDate tarih;
 }
