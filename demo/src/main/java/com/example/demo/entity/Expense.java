@@ -32,18 +32,18 @@ public class Expense {
 
     @NotBlank(message = "Başlık boş olamaz")
     @Size(max = 100, message = "Başlık en fazla 100 karakter olabilir")
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false)
     private String baslik;
 
     @NotNull(message = "Miktar boş olamaz")
     @Positive(message = "Miktar sıfırdan büyük olmalı")
     @Digits(integer = 10, fraction = 2, message = "Miktar en fazla 10 tam ve 2 ondalık basamak içerebilir")
-    @Column(nullable = false, precision = 12, scale = 2)
+    @Column(nullable = false)
     private BigDecimal miktar;
 
     @NotBlank(message = "Kategori boş olamaz")
     @Size(max = 50, message = "Kategori en fazla 50 karakter olabilir")
-    @Column(nullable = false, length = 50)
+    @Column(nullable = false)
     private String kategori;
 
     @NotNull(message = "Tarih boş olamaz")
