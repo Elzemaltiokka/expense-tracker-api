@@ -18,13 +18,16 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -103,6 +106,125 @@ class ExpenseControllerTest {
                 .andExpect(jsonPath("$.hatalar.miktar").exists());
 
         verify(expenseService, never()).addExpense(any());
+    }
+
+    @Test
+    void ucOndalikBasamakliMiktarla400Doner() throws Exception {
+        String json = """
+                {"baslik": "Kahve", "miktar": 45.505, "kategori": "Yemek", "tarih": "2026-11-20"}
+                """;
+
+        mockMvc.perform(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.hatalar.miktar").exists());
+
+        verify(expenseService, never()).addExpense(any());
+    }
+
+    @Test
+    void gelecekTarihliHarcamaIcin400Doner() throws Exception {
+        String json = """
+                {"baslik": "Kira", "miktar": 100, "kategori": "Ev", "tarih": "%s"}
+                """.formatted(LocalDate.now().plusDays(1));
+
+        mockMvc.perform(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.hatalar.tarih").value("Tarih gelecekte olamaz"));
+    }
+
+    @Test
+    void bozukJsonIcin400Doner() throws Exception {
+        String json = """
+                {"baslik": "Kahve", "miktar": 45, "kategori": "Yemek", "tarih": "20-11-2026"}
+                """;
+
+        mockMvc.perform(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.durum").value(400));
+    }
+
+    @Test
+    void guncellemeIslemi200Doner() throws Exception {
+        Expense guncel = new Expense(1L, "Fatura", new BigDecimal("400"), "Fatura", LocalDate.of(2026, 11, 25));
+        when(expenseService.updateExpense(eq(1L), any(Expense.class))).thenReturn(guncel);
+
+        String json = """
+                {"baslik": "Fatura", "miktar": 400, "kategori": "Fatura", "tarih": "2026-11-25"}
+                """;
+
+        mockMvc.perform(put("/api/expenses/1").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.baslik").value("Fatura"))
+                .andExpect(jsonPath("$.tarih").value("2026-11-25"));
+    }
+
+    @Test
+    void olmayanHarcamaGuncellenince404Doner() throws Exception {
+        when(expenseService.updateExpense(eq(99L), any(Expense.class))).thenThrow(new ExpenseNotFoundException(99L));
+
+        String json = """
+                {"baslik": "Fatura", "miktar": 400, "kategori": "Fatura", "tarih": "2026-11-25"}
+                """;
+
+        mockMvc.perform(put("/api/expenses/99").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void toplamTutariDoner() throws Exception {
+        when(expenseService.getTotalAmount()).thenReturn(new BigDecimal("650.50"));
+
+        mockMvc.perform(get("/api/expenses/toplam"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.toplam").value(650.50));
+    }
+
+    @Test
+    void tarihAraligindakiHarcamalariDoner() throws Exception {
+        when(expenseService.getExpensesBetween(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)))
+                .thenReturn(List.of(ornekHarcama()));
+
+        mockMvc.perform(get("/api/expenses/tarih-araligi")
+                        .param("baslangic", "2026-11-01")
+                        .param("bitis", "2026-11-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tarih").value("2026-11-20"));
+    }
+
+    @Test
+    void tarihAraligindaParametreEksikseAnlasilir400Doner() throws Exception {
+        mockMvc.perform(get("/api/expenses/tarih-araligi").param("baslangic", "2026-11-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mesaj").value("Zorunlu parametre eksik: bitis"));
+    }
+
+    @Test
+    void tarihFormatiYanlissaAnlasilir400Doner() throws Exception {
+        mockMvc.perform(get("/api/expenses/tarih-araligi")
+                        .param("baslangic", "01.11.2026")
+                        .param("bitis", "2026-11-30"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.durum").value(400))
+                .andExpect(jsonPath("$.mesaj").value(containsString("baslangic")));
+    }
+
+    @Test
+    void baslangicBitistenSonraysa400Doner() throws Exception {
+        when(expenseService.getExpensesBetween(any(), any()))
+                .thenThrow(new IllegalArgumentException("Başlangıç tarihi bitiş tarihinden sonra olamaz"));
+
+        mockMvc.perform(get("/api/expenses/tarih-araligi")
+                        .param("baslangic", "2026-12-01")
+                        .param("bitis", "2026-11-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mesaj").value("Başlangıç tarihi bitiş tarihinden sonra olamaz"));
+    }
+
+    @Test
+    void sayiOlmayanIdIcinAnlasilir400Doner() throws Exception {
+        mockMvc.perform(get("/api/expenses/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.durum").value(400));
     }
 
     @Test
