@@ -61,6 +61,25 @@ class ExpenseServiceTest {
     }
 
     @Test
+    void addExpense_bosluklarTemizlenir_miktarIkiOndalikOlur() {
+        when(expenseRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Expense gelen = new Expense(null, "  Kahve ", new BigDecimal("1E+3"), " Yemek ", LocalDate.of(2026, 11, 20));
+        Expense sonuc = expenseService.addExpense(gelen);
+
+        assertThat(sonuc.getBaslik()).isEqualTo("Kahve");
+        assertThat(sonuc.getKategori()).isEqualTo("Yemek");
+        assertThat(sonuc.getMiktar().toPlainString()).isEqualTo("1000.00");
+    }
+
+    @Test
+    void getExpensesByCategory_bastakiSondakiBosluguKirpar() {
+        expenseService.getExpensesByCategory(" Market ");
+
+        verify(expenseRepository).findByKategoriIgnoreCase("Market");
+    }
+
+    @Test
     void updateExpense_alanlariGunceller() {
         when(expenseRepository.findById(1L)).thenReturn(Optional.of(ornekHarcama()));
         when(expenseRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));

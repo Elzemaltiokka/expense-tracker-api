@@ -6,6 +6,7 @@ import com.example.demo.repository.ExpenseRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -29,11 +30,13 @@ public class ExpenseService {
 
     public Expense addExpense(Expense expense) {
         expense.setId(null); // istekte id gelse bile var olan kayıt ezilmesin
+        normalize(expense);
         return expenseRepository.save(expense);
     }
 
     public Expense updateExpense(Long id, Expense updatedExpense) {
         Expense existingExpense = getExpenseById(id);
+        normalize(updatedExpense);
         existingExpense.setBaslik(updatedExpense.getBaslik());
         existingExpense.setMiktar(updatedExpense.getMiktar());
         existingExpense.setKategori(updatedExpense.getKategori());
@@ -42,7 +45,7 @@ public class ExpenseService {
     }
 
     public List<Expense> getExpensesByCategory(String kategori) {
-        return expenseRepository.findByKategoriIgnoreCase(kategori);
+        return expenseRepository.findByKategoriIgnoreCase(kategori.trim());
     }
 
     public List<Expense> getExpensesBetween(LocalDate baslangic, LocalDate bitis) {
@@ -60,5 +63,12 @@ public class ExpenseService {
     public void deleteExpense(Long id) {
         getExpenseById(id); // kayıt yoksa burada ExpenseNotFoundException fırlar
         expenseRepository.deleteById(id);
+    }
+
+    // "Market " ile "Market" ayrı kategori sayılmasın, tutar da hep 2 ondalıkla dönsün (1E+3 yerine 1000.00)
+    private void normalize(Expense expense) {
+        expense.setBaslik(expense.getBaslik().trim());
+        expense.setKategori(expense.getKategori().trim());
+        expense.setMiktar(expense.getMiktar().setScale(2, RoundingMode.HALF_UP));
     }
 }

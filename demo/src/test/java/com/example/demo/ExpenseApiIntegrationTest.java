@@ -11,11 +11,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -99,6 +101,25 @@ class ExpenseApiIntegrationTest {
         assertThat(ikinciId).isNotEqualTo(ilkId);
         mockMvc.perform(get("/api/expenses/" + ilkId))
                 .andExpect(jsonPath("$.baslik").value("Market"));
+    }
+
+    @Test
+    void tutarHepIkiOndalikDonerVeBosluklarTemizlenir() throws Exception {
+        mockMvc.perform(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"baslik": "  Ayran ", "miktar": 20, "kategori": " İçecek ", "tarih": "2026-11-21"}
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(content().string(containsString("\"miktar\":20.00")))
+                .andExpect(jsonPath("$.baslik").value("Ayran"))
+                .andExpect(jsonPath("$.kategori").value("İçecek"));
+
+        mockMvc.perform(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"baslik": "Su", "miktar": 1e3, "kategori": "İçecek", "tarih": "2026-11-21"}
+                        """))
+                .andExpect(content().string(containsString("\"miktar\":1000.00")));
+
+        mockMvc.perform(get("/api/expenses").param("kategori", "İçecek "))
+                .andExpect(jsonPath("$", hasSize(2)));
     }
 
     @Test

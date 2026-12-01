@@ -15,6 +15,7 @@ Harcamaları başlık, tutar, kategori ve tarih bilgileriyle kaydeden, listeleye
 - Harcama ekleme, listeleme, güncelleme ve silme (CRUD)
 - Kategoriye ve tarih aralığına göre filtreleme
 - Toplam harcama tutarını hesaplama
+- Tutarlar her zaman 2 ondalık basamakla döner (ör. `1000.00`), başlık ve kategorideki baştaki/sondaki boşluklar temizlenir
 - Gelen verinin doğrulanması: boş alan, sıfır/negatif tutar, gelecek tarih, en fazla 2 ondalık basamaklı tutar, başlık (100) ve kategori (50) için karakter sınırı
 - Anlaşılır hata yanıtları (404, 400) ve hangi alanın hatalı olduğu bilgisi; eksik parametre ya da yanlış formatta tarih/id gönderildiğinde de aynı formatta yanıt
 - Katmanlı mimari: Controller → Service → Repository → Entity
