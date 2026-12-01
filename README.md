@@ -17,7 +17,7 @@ Harcamaları başlık, tutar, kategori ve tarih bilgileriyle kaydeden, listeleye
 - Toplam harcama tutarını hesaplama
 - Tutarlar her zaman 2 ondalık basamakla döner (ör. `1000.00`), başlık ve kategorideki baştaki/sondaki boşluklar temizlenir
 - Gelen verinin doğrulanması: boş alan, sıfır/negatif tutar, gelecek tarih, en fazla 2 ondalık basamaklı tutar, başlık (100) ve kategori (50) için karakter sınırı
-- Anlaşılır hata yanıtları (404, 400) ve hangi alanın hatalı olduğu bilgisi; eksik parametre ya da yanlış formatta tarih/id gönderildiğinde de aynı formatta yanıt
+- Anlaşılır hata yanıtları (400, 404, 405, 415) ve hangi alanın hatalı olduğu bilgisi; eksik parametre, yanlış formatta tarih/id, desteklenmeyen metot, JSON olmayan gövde ya da olmayan bir adres için de aynı formatta yanıt
 - Katmanlı mimari: Controller → Service → Repository → Entity
 
 ## Proje Yapısı
@@ -80,7 +80,7 @@ Eksik veya hatalı bilgi gönderildiğinde `400 Bad Request` döner:
 
 ```json
 {
-  "zaman": "2026-11-20T14:32:10.123",
+  "zaman": "2026-11-20T14:32:10",
   "durum": 400,
   "mesaj": "Gönderilen bilgiler geçersiz",
   "hatalar": {

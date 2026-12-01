@@ -123,6 +123,14 @@ class ExpenseApiIntegrationTest {
     }
 
     @Test
+    void olmayanAdresIcinAyniFormatta404Doner() throws Exception {
+        mockMvc.perform(get("/api/boyle-bir-adres-yok"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.durum").value(404))
+                .andExpect(jsonPath("$.mesaj").exists());
+    }
+
+    @Test
     void cokUzunBaslikVeCokBuyukMiktar500Yerine400Doner() throws Exception {
         String uzunBaslik = "a".repeat(101);
 

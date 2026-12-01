@@ -26,8 +26,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -225,6 +227,23 @@ class ExpenseControllerTest {
         mockMvc.perform(get("/api/expenses/abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.durum").value(400));
+    }
+
+    @Test
+    void desteklenmeyenMetotIcinAyniFormatta405Doner() throws Exception {
+        mockMvc.perform(patch("/api/expenses/1").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().exists("Allow"))
+                .andExpect(jsonPath("$.durum").value(405))
+                .andExpect(jsonPath("$.mesaj").exists());
+    }
+
+    @Test
+    void jsonOlmayanGovdeIcinAyniFormatta415Doner() throws Exception {
+        mockMvc.perform(post("/api/expenses").contentType(MediaType.TEXT_PLAIN).content("merhaba"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.durum").value(415))
+                .andExpect(jsonPath("$.mesaj").exists());
     }
 
     @Test
