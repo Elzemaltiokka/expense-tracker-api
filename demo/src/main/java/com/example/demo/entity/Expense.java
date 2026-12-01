@@ -1,19 +1,26 @@
 package com.example.demo.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+// @Data yerine getter/setter, @Data'nın equals/hashCode'u JPA ile sorun çıkarabiliyor
 @Entity
 @Table(name = "expenses")
-@Data
+@Getter
+@Setter
+@ToString
 @NoArgsConstructor
 @AllArgsConstructor
 public class Expense {
@@ -23,16 +30,19 @@ public class Expense {
     private Long id;
 
     @NotBlank(message = "Başlık boş olamaz")
-    @Column(nullable = false)
+    @Size(max = 100, message = "Başlık en fazla 100 karakter olabilir")
+    @Column(nullable = false, length = 100)
     private String baslik;
 
     @NotNull(message = "Miktar boş olamaz")
     @Positive(message = "Miktar sıfırdan büyük olmalı")
-    @Column(nullable = false)
+    @Digits(integer = 10, fraction = 2, message = "Miktar en fazla 10 tam ve 2 ondalık basamak içerebilir")
+    @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal miktar;
 
     @NotBlank(message = "Kategori boş olamaz")
-    @Column(nullable = false)
+    @Size(max = 50, message = "Kategori en fazla 50 karakter olabilir")
+    @Column(nullable = false, length = 50)
     private String kategori;
 
     @NotNull(message = "Tarih boş olamaz")
