@@ -52,6 +52,15 @@ class ExpenseServiceTest {
     }
 
     @Test
+    void addExpense_istekteIdGelseBile_yeniKayitOlusturur() {
+        when(expenseRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Expense sonuc = expenseService.addExpense(ornekHarcama()); // ornekHarcama id=1 ile geliyor
+
+        assertThat(sonuc.getId()).isNull();
+    }
+
+    @Test
     void updateExpense_alanlariGunceller() {
         when(expenseRepository.findById(1L)).thenReturn(Optional.of(ornekHarcama()));
         when(expenseRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));

@@ -28,6 +28,7 @@ public class ExpenseService {
     }
 
     public Expense addExpense(Expense expense) {
+        expense.setId(null); // istekte id gelse bile var olan kayıt ezilmesin
         return expenseRepository.save(expense);
     }
 
