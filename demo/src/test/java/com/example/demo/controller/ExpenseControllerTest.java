@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
 import com.example.demo.entity.Expense;
 import com.example.demo.exception.ExpenseNotFoundException;
 import com.example.demo.exception.GlobalExceptionHandler;
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -29,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -121,6 +125,18 @@ class ExpenseControllerTest {
                 .andExpect(jsonPath("$.hatalar.miktar").exists());
 
         verify(expenseService, never()).addExpense(any());
+    }
+
+    @Test
+    void ayniAlandaIkiKuralBozulursaIkiMesajDaDoner() throws Exception {
+        String json = """
+                {"baslik": "Kahve", "miktar": -1.555, "kategori": "Yemek", "tarih": "2026-11-20"}
+                """;
+
+        mockMvc.perform(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.hatalar.miktar").value(containsString("Miktar sıfırdan büyük olmalı")))
+                .andExpect(jsonPath("$.hatalar.miktar").value(containsString("en fazla 10 tam ve 2 ondalık")));
     }
 
     @Test
@@ -270,6 +286,42 @@ class ExpenseControllerTest {
                 .andExpect(status().isUnsupportedMediaType())
                 .andExpect(jsonPath("$.durum").value(415))
                 .andExpect(jsonPath("$.mesaj").exists());
+    }
+
+    @Test
+    void sadeceHtmlKabulEdenIstemciyeDeJsonHataDoner() throws Exception {
+        when(expenseService.getExpenseById(99L)).thenThrow(new ExpenseNotFoundException(99L));
+
+        mockMvc.perform(get("/api/expenses/99").accept(MediaType.TEXT_HTML))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.durum").value(404));
+    }
+
+    @Test
+    void jsonDisindaYanitIstenirse406Doner() throws Exception {
+        mockMvc.perform(get("/api/expenses").accept(MediaType.APPLICATION_XML))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(jsonPath("$.durum").value(406))
+                .andExpect(jsonPath("$.mesaj").exists());
+    }
+
+    @Test
+    void beklenmeyenHatadaAyniFormatta500Doner() throws Exception {
+        when(expenseService.getAllExpenses()).thenThrow(new RuntimeException("test icin bilerek firlatilan hata"));
+
+        // bilerek fırlatılan hata test çıktısında ERROR olarak görünmesin
+        Logger logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
+        Level oncekiSeviye = logger.getLevel();
+        logger.setLevel(Level.OFF);
+        try {
+            mockMvc.perform(get("/api/expenses"))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.durum").value(500))
+                    .andExpect(jsonPath("$.mesaj").value("Beklenmeyen bir hata oluştu"));
+        } finally {
+            logger.setLevel(oncekiSeviye);
+        }
     }
 
     @Test

@@ -1,10 +1,15 @@
 package com.example.demo.exception;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -20,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -35,7 +41,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> fieldErrors = new LinkedHashMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            fieldErrors.put(error.getField(), error.getDefaultMessage());
+            // bir alanda birden fazla kural bozulursa (ör. -1.555) hepsi yazılsın
+            fieldErrors.merge(error.getField(), error.getDefaultMessage(), (once, sonra) -> once + ", " + sonra);
         }
         return buildResponse(HttpStatus.BAD_REQUEST, "Gönderilen bilgiler geçersiz", fieldErrors);
     }
@@ -74,6 +81,7 @@ public class GlobalExceptionHandler {
                 ? ex.getSupportedHttpMethods().toArray(new HttpMethod[0]) : new HttpMethod[0];
         return ResponseEntity.status(status)
                 .allow(desteklenenler)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(body(status, "Bu adres " + ex.getMethod() + " isteğini desteklemiyor", null));
     }
 
@@ -88,12 +96,35 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.NOT_FOUND, "Böyle bir adres yok", null);
     }
 
-    private ResponseEntity<Map<String, Object>> buildResponse(HttpStatus status, String message,
-                                                              Map<String, String> fieldErrors) {
-        return ResponseEntity.status(status).body(body(status, message, fieldErrors));
+    // ör. Accept: application/xml gönderilirse
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+    public ResponseEntity<Map<String, Object>> handleNotAcceptable(HttpMediaTypeNotAcceptableException ex) {
+        return buildResponse(HttpStatus.NOT_ACCEPTABLE,
+                "Yanıt sadece JSON olarak verilebilir (Accept: application/json)", null);
     }
 
-    private Map<String, Object> body(HttpStatus status, String message, Map<String, String> fieldErrors) {
+    // yukarıdakilere uymayan her hata (ör. veritabanı kapalıysa) da aynı formatta dönsün
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> handleOther(Exception ex) {
+        // Spring'in kendi hataları kendi durum koduyla dönsün
+        HttpStatusCode status = ex instanceof ErrorResponse errorResponse
+                ? errorResponse.getStatusCode() : HttpStatus.INTERNAL_SERVER_ERROR;
+        if (status.is5xxServerError()) {
+            log.error("Beklenmeyen hata", ex);
+            return buildResponse(status, "Beklenmeyen bir hata oluştu", null);
+        }
+        return buildResponse(status, "İstek işlenemedi", null);
+    }
+
+    // içerik tipi baştan JSON veriliyor, yoksa Accept: text/html gibi isteklerde hata yanıtı yazılamıyordu
+    private ResponseEntity<Map<String, Object>> buildResponse(HttpStatusCode status, String message,
+                                                              Map<String, String> fieldErrors) {
+        return ResponseEntity.status(status)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body(status, message, fieldErrors));
+    }
+
+    private Map<String, Object> body(HttpStatusCode status, String message, Map<String, String> fieldErrors) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("zaman", LocalDateTime.now().format(ZAMAN_FORMATI));
         body.put("durum", status.value());
