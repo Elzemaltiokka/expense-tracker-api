@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
 import com.example.demo.entity.Expense;
+import com.example.demo.exception.ExpenseNotFoundException;
 import com.example.demo.repository.ExpenseRepository;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +22,7 @@ public class ExpenseService {
 
     public Expense getExpenseById(Long id) {
         return expenseRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Harcama bulunamadı, id: " + id));
+                .orElseThrow(() -> new ExpenseNotFoundException(id));
     }
 
     public Expense addExpense(Expense expense) {
@@ -38,7 +39,7 @@ public class ExpenseService {
     }
 
     public void deleteExpense(Long id) {
-        getExpenseById(id); // kayıt yoksa burada RuntimeException fırlar
+        getExpenseById(id); // kayıt yoksa burada ExpenseNotFoundException fırlar
         expenseRepository.deleteById(id);
     }
 }
