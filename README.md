@@ -16,8 +16,8 @@ Harcamaları başlık, tutar, kategori ve tarih bilgileriyle kaydeden, listeleye
 - Kategoriye ve tarih aralığına göre filtreleme
 - Toplam harcama tutarını hesaplama
 - Tutarlar her zaman 2 ondalık basamakla döner (ör. `1000.00`), başlık ve kategorideki baştaki/sondaki boşluklar temizlenir
-- Gelen verinin doğrulanması: boş alan, sıfır/negatif tutar, gelecek tarih, en fazla 2 ondalık basamaklı tutar, başlık (100) ve kategori (50) için karakter sınırı
-- Anlaşılır hata yanıtları (400, 404, 405, 415) ve hangi alanın hatalı olduğu bilgisi; eksik parametre, yanlış formatta tarih/id, desteklenmeyen metot, JSON olmayan gövde ya da olmayan bir adres için de aynı formatta yanıt
+- Gelen verinin doğrulanması: boş alan, sıfır/negatif tutar, gelecek tarih ya da 1900-01-01'den eski tarih, en fazla 2 ondalık basamaklı tutar, başlık (100) ve kategori (50) için karakter sınırı
+- Anlaşılır hata yanıtları (400, 404, 405, 406, 415, 500) ve hangi alanın hatalı olduğu bilgisi; eksik parametre, yanlış formatta tarih/id, desteklenmeyen metot, JSON olmayan gövde, olmayan bir adres ya da beklenmeyen bir hata (ör. veritabanına ulaşılamaması) için de aynı formatta JSON yanıt
 - Katmanlı mimari: Controller → Service → Repository → Entity
 
 ## Proje Yapısı
@@ -28,10 +28,20 @@ demo/src/main/java/com/example/demo
 ├── service/      ExpenseService           → iş kuralları
 ├── repository/   ExpenseRepository        → veritabanı erişimi (Spring Data JPA)
 ├── entity/       Expense                  → veritabanı tablosu ve doğrulama kuralları
+├── validation/   MinDate, MinDateValidator → tarih için en eski sınır kuralı
 └── exception/    ExpenseNotFoundException, GlobalExceptionHandler → hata yönetimi
 ```
 
 ## Kurulum ve Çalıştırma
+
+Java 21 (veya üstü) ve MySQL 8 kurulu olmalı. Maven kurmaya gerek yok, proje içindeki `mvnw` kullanılır.
+
+```bash
+git clone https://github.com/Elzemaltiokka/expense-tracker-api.git
+cd expense-tracker-api
+```
+
+IntelliJ IDEA ile açarken `demo` klasörünü (pom.xml'in olduğu klasör) seçin.
 
 1. MySQL'in çalıştığından emin olun. `expense_tracker_db` veritabanı yoksa uygulama ilk açılışta kendisi oluşturur.
 2. Veritabanı şifresi koda yazılmaz, `DB_PASSWORD` ortam değişkeninden okunur:
