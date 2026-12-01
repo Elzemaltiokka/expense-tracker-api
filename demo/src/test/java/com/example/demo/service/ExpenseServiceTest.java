@@ -113,6 +113,6 @@ class ExpenseServiceTest {
     void getTotalAmount_kayitYoksa_sifirDoner() {
         when(expenseRepository.sumAllMiktar()).thenReturn(null);
 
-        assertThat(expenseService.getTotalAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(expenseService.getTotalAmount().toPlainString()).isEqualTo("0.00");
     }
 }

@@ -57,7 +57,7 @@ public class ExpenseService {
 
     public BigDecimal getTotalAmount() {
         BigDecimal toplam = expenseRepository.sumAllMiktar();
-        return toplam != null ? toplam : BigDecimal.ZERO;
+        return (toplam != null ? toplam : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP); // kayıt yokken de 0.00
     }
 
     public void deleteExpense(Long id) {

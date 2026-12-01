@@ -123,6 +123,13 @@ class ExpenseApiIntegrationTest {
     }
 
     @Test
+    void kayitYokkenToplamSifirDoner() throws Exception {
+        mockMvc.perform(get("/api/expenses/toplam"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"toplam\":0.00")));
+    }
+
+    @Test
     void olmayanAdresIcinAyniFormatta404Doner() throws Exception {
         mockMvc.perform(get("/api/boyle-bir-adres-yok"))
                 .andExpect(status().isNotFound())
