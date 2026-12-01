@@ -5,8 +5,8 @@ Harcamaları başlık, tutar, kategori ve tarih bilgileriyle kaydeden, listeleye
 ## Kullanılan Teknolojiler
 
 - Java 21
-- Spring Boot (Web MVC, Data JPA, Validation)
-- MySQL
+- Spring Boot 4.1 (Web MVC, Data JPA, Validation)
+- MySQL 8
 - Lombok, Maven
 - JUnit 5, Mockito, H2 (testler için)
 
@@ -15,8 +15,8 @@ Harcamaları başlık, tutar, kategori ve tarih bilgileriyle kaydeden, listeleye
 - Harcama ekleme, listeleme, güncelleme ve silme (CRUD)
 - Kategoriye ve tarih aralığına göre filtreleme
 - Toplam harcama tutarını hesaplama
-- Gelen verinin doğrulanması (boş alan, negatif tutar, gelecek tarih kontrolü)
-- Anlaşılır hata yanıtları (404, 400) ve hangi alanın hatalı olduğu bilgisi
+- Gelen verinin doğrulanması: boş alan, sıfır/negatif tutar, gelecek tarih, en fazla 2 ondalık basamaklı tutar, başlık (100) ve kategori (50) için karakter sınırı
+- Anlaşılır hata yanıtları (404, 400) ve hangi alanın hatalı olduğu bilgisi; eksik parametre ya da yanlış formatta tarih/id gönderildiğinde de aynı formatta yanıt
 - Katmanlı mimari: Controller → Service → Repository → Entity
 
 ## Proje Yapısı
@@ -35,14 +35,14 @@ demo/src/main/java/com/example/demo
 1. MySQL'in çalıştığından emin olun. `expense_tracker_db` veritabanı yoksa uygulama ilk açılışta kendisi oluşturur.
 2. Veritabanı şifresi koda yazılmaz, `DB_PASSWORD` ortam değişkeninden okunur:
    - **IntelliJ IDEA:** Run → Edit Configurations → Environment variables alanına `DB_PASSWORD=şifreniz` yazın.
-   - **PowerShell:** `$env:DB_PASSWORD="şifreniz"`
+   - **PowerShell:** `$env:DB_PASSWORD="şifreniz"` (sadece o terminal penceresi için geçerlidir)
    - **Linux / macOS:** `export DB_PASSWORD=şifreniz`
    - İsteğe bağlı: `DB_URL` ve `DB_USERNAME` (varsayılan kullanıcı `root`).
 3. Uygulamayı başlatın:
 
 ```bash
 cd demo
-./mvnw spring-boot:run      # Windows: mvnw.cmd spring-boot:run
+./mvnw spring-boot:run      # Windows (PowerShell): .\mvnw.cmd spring-boot:run
 ```
 
 Uygulama `http://localhost:8080` adresinde çalışır.
@@ -93,7 +93,11 @@ Eksik veya hatalı bilgi gönderildiğinde `400 Bad Request` döner:
 
 Testler MySQL gerektirmez, bellekte çalışan H2 veritabanını kullanır:
 
+- `ExpenseServiceTest` ve `ExpenseControllerTest`: iş kuralları ve HTTP yanıtları (Mockito ile)
+- `ExpenseRepositoryTest`: kategori, tarih aralığı ve toplam sorguları H2 üzerinde
+- `ExpenseApiIntegrationTest`: ekle → listele → güncelle → sil akışının uçtan uca denenmesi
+
 ```bash
 cd demo
-./mvnw test      # Windows: mvnw.cmd test
+./mvnw test      # Windows (PowerShell): .\mvnw.cmd test
 ```
