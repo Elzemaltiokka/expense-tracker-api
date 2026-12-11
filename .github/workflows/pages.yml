@@ -1,0 +1,49 @@
+# Web arayüzünün sunucusuz demo sürümünü GitHub Pages'te yayınlar.
+# Yayınlanan sayfa uygulamanın kendi sayfasıdır (demo/src/main/resources/static/index.html);
+# github.io adresinde açılınca demo moduna geçer ve API'yi tarayıcıda taklit eder.
+# Bir kerelik ayar: Settings > Pages > Build and deployment > Source: GitHub Actions
+name: Demo sitesini yayınla
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "demo/src/main/resources/static/**"
+      - "docs/ekran-goruntusu.png"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v7
+
+      - name: Site dosyalarını hazırla
+        run: |
+          mkdir -p _site
+          cp demo/src/main/resources/static/index.html _site/index.html
+          cp docs/ekran-goruntusu.png _site/ekran-goruntusu.png
+
+      - name: Site paketini yükle
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: GitHub Pages'e yayınla
+        id: yayin
+        uses: actions/deploy-pages@v5

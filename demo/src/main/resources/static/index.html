@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gider Takip</title>
+<meta name="description" content="Spring Boot ve MySQL ile geliştirilmiş harcama takip uygulaması: aylık bütçe, harcama takvimi, kategori dağılımı ve REST API.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gider Takip">
+<meta property="og:description" content="Spring Boot ve MySQL ile geliştirilmiş harcama takip uygulaması: aylık bütçe, harcama takvimi, kategori dağılımı ve REST API.">
+<meta property="og:url" content="https://elzemaltiokka.github.io/expense-tracker-api/">
+<meta property="og:image" content="https://elzemaltiokka.github.io/expense-tracker-api/ekran-goruntusu.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#E6F1FA">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235798D7'/%3E%3Crect x='7' y='16' width='4.5' height='9' rx='2' fill='%23E6F1FA'/%3E%3Crect x='13.75' y='11' width='4.5' height='14' rx='2' fill='%23E6F1FA'/%3E%3Crect x='20.5' y='6' width='4.5' height='19' rx='2' fill='%23B9C255'/%3E%3C/svg%3E">
 <style>
@@ -40,6 +47,17 @@
   :focus-visible { outline: 2px solid var(--denim-koyu); outline-offset: 2px; }
   .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   kbd { font-family: var(--yazi); font-size: 0.75rem; font-weight: 600; line-height: 1; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--frost-koyu); background: var(--kar); color: var(--ikincil); }
+
+  /* ---------- demo şeridi (yalnızca GitHub Pages demosunda görünür) ---------- */
+  .demo-seridi { background: var(--gece); color: #fff; }
+  .demo-seridi .ic { max-width: 1200px; margin: 0 auto; padding: 10px 28px; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; font-size: 0.9rem; }
+  .demo-seridi p { margin: 0; }
+  .demo-seridi .rozet { display: inline-block; margin-right: 9px; padding: 1px 9px; border-radius: 999px; background: var(--pistachio); color: var(--gece); font-size: 0.8rem; font-weight: 700; }
+  .demo-seridi .eylemler { display: flex; align-items: center; gap: 16px; }
+  .demo-seridi button { border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px; padding: 4px 11px; background: none; color: #fff; font-weight: 600; }
+  .demo-seridi button:hover { background: rgba(255, 255, 255, 0.1); }
+  .demo-seridi a { color: #fff; font-weight: 600; text-underline-offset: 3px; }
+  .demo-seridi :focus-visible { outline-color: var(--pistachio); }
 
   /* ---------- üst bar ---------- */
   .ust { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
@@ -280,6 +298,7 @@
     .takvim-duzen { grid-template-columns: minmax(0, 1fr) 230px; gap: 22px; }
   }
   @media (max-width: 720px) {
+    .demo-seridi .ic { padding: 10px 12px; }
     .sayfa { padding: 18px 12px 32px; }
     .ust-sag > a { display: none; }
     .dugme kbd, .ara-kutu kbd, .alt { display: none; }
@@ -313,14 +332,23 @@
 </style>
 </head>
 <body>
+<div class="demo-seridi" id="demo-seridi" hidden>
+  <div class="ic">
+    <p><span class="rozet">Demo</span>Sunucusuz canlı demo: API tarayıcında taklit edilir; örnek veriler ve eklediklerin yalnızca bu tarayıcıda saklanır.</p>
+    <div class="eylemler">
+      <button type="button" id="demo-sifirla">Örnek verilere dön</button>
+      <a href="https://github.com/Elzemaltiokka/expense-tracker-api">Kaynak kod</a>
+    </div>
+  </div>
+</div>
 <div class="sayfa">
   <header class="ust">
-    <a class="marka" href="/">
+    <a class="marka" href="./">
       <svg width="38" height="38" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5798D7"/><rect x="7" y="16" width="4.5" height="9" rx="2" fill="#E6F1FA"/><rect x="13.75" y="11" width="4.5" height="14" rx="2" fill="#E6F1FA"/><rect x="20.5" y="6" width="4.5" height="19" rx="2" fill="#B9C255"/></svg>
       <h1>Gider Takip</h1>
     </a>
     <nav class="ust-sag" aria-label="Üst menü">
-      <a href="/swagger-ui.html">API dokümantasyonu</a>
+      <a href="/swagger-ui.html" id="api-baglanti">API dokümantasyonu</a>
       <button class="dugme" type="button" id="yeni-dugme" aria-keyshortcuts="N">Harcama ekle <kbd>N</kbd></button>
     </nav>
   </header>
@@ -522,6 +550,10 @@
 
 <script>
   const API = '/api/expenses';
+  // GitHub Pages'te (ya da adreste ?demo varsa) sunucu yoktur: aynı REST API tarayıcıda taklit edilir.
+  const DEMO = location.hostname.endsWith('github.io') || new URLSearchParams(location.search).has('demo');
+  const DEMO_ANAHTARI = 'gider-takip:demo-veri';
+  const KAYNAK_KOD = 'https://github.com/Elzemaltiokka/expense-tracker-api';
   const BUTCE_ANAHTARI = 'gider-takip:aylik-butce';
   const para = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
   const kisaPara = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
@@ -617,6 +649,7 @@
 
   // ---------- API ----------
   async function istek(url, secenekler = {}) {
+    if (DEMO) return demoIstek(url, secenekler);
     const basliklar = { 'Accept': 'application/json' };
     if (secenekler.body) basliklar['Content-Type'] = 'application/json';
     let yanit;
@@ -635,6 +668,160 @@
       throw hata;
     }
     return veri;
+  }
+
+  // ---------- demo modu: tarayıcıda çalışan API ----------
+  // Spring Boot API'siyle aynı adresleri, doğrulama kurallarını ve hata mesajlarını kullanır; veriler localStorage'da durur.
+  const demo = { veri: null };
+
+  function demoKaydet() { depoYaz(DEMO_ANAHTARI, JSON.stringify(demo.veri)); }
+  function demoOku() {
+    try {
+      const v = JSON.parse(depoOku(DEMO_ANAHTARI));
+      return v && Array.isArray(v.harcamalar) && Number.isInteger(v.sonId) ? v : null;
+    } catch (e) { return null; }
+  }
+
+  // bugünün tarihine göre son 12 ayın gerçekçi örnek verisi (her ziyaretçide aynı desen)
+  function ornekVeri() {
+    let tohum = 20261211;
+    const rastgele = () => {
+      tohum = (tohum + 0x6d2b79f5) | 0;
+      let t = Math.imul(tohum ^ (tohum >>> 15), 1 | tohum);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const arasi = (a, b) => Math.round((a + rastgele() * (b - a)) * 100) / 100;
+    const g = bugun();
+    const bas = new Date(g.getFullYear(), g.getMonth() - 11, 1);
+    const kayitlar = [];
+    const ekle = (d, baslik, miktar, kategori) => { if (d <= g) kayitlar.push({ baslik, miktar, kategori, tarih: isoYerel(d) }); };
+    for (let ay = new Date(bas); ay <= g; ay = new Date(ay.getFullYear(), ay.getMonth() + 1, 1)) {
+      const y = ay.getFullYear(), a = ay.getMonth();
+      ekle(new Date(y, a, 1), 'İnternet', 349.9, 'Fatura');
+      ekle(new Date(y, a, 3), 'Kira payı', 3500, 'Kira');
+      ekle(new Date(y, a, 5), 'Spor salonu', 900, 'Spor');
+      ekle(new Date(y, a, 8), 'Elektrik faturası', arasi(280, 460), 'Fatura');
+      ekle(new Date(y, a, 15), 'Telefon faturası', 199, 'Fatura');
+    }
+    for (let d = new Date(bas); d <= g; d.setDate(d.getDate() + 1)) {
+      const gun = new Date(d);
+      const r = rastgele();
+      if (haftaIcinde(gun) === 5 && rastgele() < 0.85) ekle(gun, rastgele() < 0.5 ? 'Haftalık market' : 'Market alışverişi', arasi(240, 920), 'Market');
+      if (r < 0.28) ekle(gun, rastgele() < 0.6 ? 'Kahve' : 'Öğle yemeği', arasi(45, 240), 'Dışarıda yemek');
+      if (gun.getDate() === 2 || gun.getDate() === 16) ekle(gun, 'İstanbulkart dolum', 300, 'Ulaşım');
+      if (r > 0.985) ekle(gun, rastgele() < 0.5 ? 'Sinema' : 'Konser bileti', arasi(200, 800), 'Eğlence');
+      else if (r > 0.975) ekle(gun, 'Kitap', arasi(150, 340), 'Eğitim');
+    }
+    ekle(new Date(g.getFullYear(), g.getMonth() - 2, 17), 'Diş kontrolü', 600, 'Sağlık');
+    kayitlar.sort((x, y) => x.tarih.localeCompare(y.tarih));
+    return { surum: 1, sonId: kayitlar.length, harcamalar: kayitlar.map((h, i) => ({ id: i + 1, ...h })) };
+  }
+
+  function demoSifirla() { demo.veri = ornekVeri(); demoKaydet(); }
+
+  function demoHatasi(durumKodu, mesaj, hatalar) {
+    const e = new Error(mesaj);
+    e.veri = { zaman: new Date().toISOString().slice(0, 19), durum: durumKodu, mesaj, ...(hatalar ? { hatalar } : {}) };
+    return e;
+  }
+  const OKUNAMADI = 'İstek gövdesi okunamadı, JSON formatını kontrol edin (tarih: yyyy-MM-dd)';
+  const gecerliIso = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoYerel(isoTarih(s)) === s;
+
+  // Expense sınıfındaki doğrulama kurallarının aynısı
+  function demoDogrula(g) {
+    if (!g || typeof g !== 'object') throw demoHatasi(400, OKUNAMADI);
+    const hatalar = {};
+    const ekle = (alan, mesaj) => { hatalar[alan] = hatalar[alan] ? hatalar[alan] + ', ' + mesaj : mesaj; };
+    const { baslik, kategori, miktar, tarih } = g;
+    if ((baslik != null && typeof baslik !== 'string') || (kategori != null && typeof kategori !== 'string')) throw demoHatasi(400, OKUNAMADI);
+    if (baslik == null || !baslik.trim()) ekle('baslik', 'Başlık boş olamaz');
+    if (baslik != null && baslik.length > 100) ekle('baslik', 'Başlık en fazla 100 karakter olabilir');
+    if (miktar == null) ekle('miktar', 'Miktar boş olamaz');
+    else {
+      const m = Number(miktar);
+      if (typeof miktar === 'boolean' || !Number.isFinite(m)) throw demoHatasi(400, OKUNAMADI);
+      if (!(m > 0)) ekle('miktar', 'Miktar sıfırdan büyük olmalı');
+      const [tam, kesir = ''] = String(Math.abs(m)).split('.');
+      if (tam.replace(/^0+/, '').length > 10 || kesir.length > 2) ekle('miktar', 'Miktar en fazla 10 tam ve 2 ondalık basamak içerebilir');
+    }
+    if (kategori == null || !kategori.trim()) ekle('kategori', 'Kategori boş olamaz');
+    if (kategori != null && kategori.length > 50) ekle('kategori', 'Kategori en fazla 50 karakter olabilir');
+    if (tarih == null) ekle('tarih', 'Tarih boş olamaz');
+    else if (!gecerliIso(tarih)) throw demoHatasi(400, OKUNAMADI);
+    else {
+      if (tarih > isoYerel(bugun())) ekle('tarih', 'Tarih gelecekte olamaz');
+      if (tarih < '1900-01-01') ekle('tarih', 'Tarih 1900-01-01 öncesi olamaz');
+    }
+    if (Object.keys(hatalar).length) throw demoHatasi(400, 'Gönderilen bilgiler geçersiz', hatalar);
+    // ExpenseService.normalize ile aynı: boşluklar kırpılır, tutar 2 ondalığa yuvarlanır
+    return { baslik: baslik.trim(), miktar: Math.round(Number(miktar) * 100) / 100, kategori: kategori.trim(), tarih };
+  }
+
+  async function demoIstek(url, secenekler = {}) {
+    await Promise.resolve();
+    const adres = new URL(url, location.href);
+    const yol = adres.pathname;
+    const yontem = (secenekler.method || 'GET').toUpperCase();
+    const liste = demo.veri.harcamalar;
+    const kopya = (h) => ({ id: h.id, baslik: h.baslik, miktar: h.miktar, kategori: h.kategori, tarih: h.tarih });
+    const govde = () => { try { return JSON.parse(secenekler.body); } catch (e) { throw demoHatasi(400, OKUNAMADI); } };
+
+    if (yol === API) {
+      if (yontem === 'GET') {
+        const k = adres.searchParams.get('kategori');
+        return (k && k.trim() ? liste.filter((h) => kucuk(h.kategori) === kucuk(k.trim())) : liste).map(kopya);
+      }
+      if (yontem === 'POST') {
+        const yeni = { id: ++demo.veri.sonId, ...demoDogrula(govde()) }; // istekteki id dikkate alınmaz
+        liste.push(yeni);
+        demoKaydet();
+        return kopya(yeni);
+      }
+      throw demoHatasi(405, 'Bu adres ' + yontem + ' isteğini desteklemiyor');
+    }
+    if (yol === API + '/toplam' && yontem === 'GET') {
+      return { toplam: liste.reduce((t, h) => t + kurus(h.miktar), 0) / 100 };
+    }
+    if (yol === API + '/tarih-araligi' && yontem === 'GET') {
+      const b = adres.searchParams.get('baslangic'), s = adres.searchParams.get('bitis');
+      if (b === null) throw demoHatasi(400, 'Zorunlu parametre eksik: baslangic');
+      if (s === null) throw demoHatasi(400, 'Zorunlu parametre eksik: bitis');
+      if (!gecerliIso(b)) throw demoHatasi(400, 'Geçersiz değer: baslangic (tarih: yyyy-MM-dd, id: sayı)');
+      if (!gecerliIso(s)) throw demoHatasi(400, 'Geçersiz değer: bitis (tarih: yyyy-MM-dd, id: sayı)');
+      if (b > s) throw demoHatasi(400, 'Başlangıç tarihi bitiş tarihinden sonra olamaz');
+      return liste.filter((h) => h.tarih >= b && h.tarih <= s).sort((x, y) => x.tarih.localeCompare(y.tarih)).map(kopya);
+    }
+    const eslesme = yol.match(/^\/api\/expenses\/([^/]+)$/);
+    if (eslesme) {
+      if (!/^\d+$/.test(eslesme[1])) throw demoHatasi(400, 'Geçersiz değer: id (tarih: yyyy-MM-dd, id: sayı)');
+      const id = Number(eslesme[1]);
+      const sira = liste.findIndex((h) => h.id === id);
+      if (!['GET', 'PUT', 'DELETE'].includes(yontem)) throw demoHatasi(405, 'Bu adres ' + yontem + ' isteğini desteklemiyor');
+      if (yontem === 'PUT') { const yeni = demoDogrula(govde()); if (sira < 0) throw demoHatasi(404, 'Harcama bulunamadı, id: ' + id); Object.assign(liste[sira], yeni); demoKaydet(); return kopya(liste[sira]); }
+      if (sira < 0) throw demoHatasi(404, 'Harcama bulunamadı, id: ' + id);
+      if (yontem === 'GET') return kopya(liste[sira]);
+      liste.splice(sira, 1);
+      demoKaydet();
+      return null;
+    }
+    throw demoHatasi(404, 'Böyle bir adres yok');
+  }
+
+  function demoyuBaslat() {
+    document.title = 'Gider Takip (demo)';
+    $('#demo-seridi').hidden = false;
+    const baglanti = $('#api-baglanti');
+    baglanti.textContent = 'Kaynak kod (GitHub)';
+    baglanti.href = KAYNAK_KOD;
+    demo.veri = demoOku();
+    if (!demo.veri) demoSifirla();
+    $('#demo-sifirla').addEventListener('click', () => {
+      demoSifirla();
+      durum.takvimAy = null;
+      filtreleriTemizle();
+      bildir('Örnek veriler yüklendi.');
+    });
   }
 
   async function yenile() {
@@ -805,7 +992,8 @@
   function guzelUst(deger) {
     if (deger <= 0) return 1000;
     const us = Math.pow(10, Math.floor(Math.log10(deger)));
-    for (const c of [1, 2, 2.5, 4, 5, 6, 8, 10]) if (c * us >= deger) return c * us;
+    // dörde bölündüğünde yuvarlak ara değerler veren basamaklar (ör. 12.000 -> 3.000'er)
+    for (const c of [1, 1.2, 1.6, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (c * us >= deger) return c * us;
     return 10 * us;
   }
 
@@ -1438,6 +1626,7 @@
 
   new ResizeObserver(() => { if (durum.hepsi.length || $('#aylik').childElementCount) aylikCiz(); }).observe($('#aylik'));
   new ResizeObserver(() => { if ($('#gidisat').childElementCount) gidisatCiz(durum.hepsi); }).observe($('#gidisat'));
+  if (DEMO) demoyuBaslat();
   yenile();
 </script>
 </body>

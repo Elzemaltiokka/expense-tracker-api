@@ -4,6 +4,8 @@ Harcamaları başlık, tutar, kategori ve tarih bilgileriyle kaydeden, listeleye
 
 API'yi kullanan bir web arayüzü (`http://localhost:8080`) ve endpointleri tarayıcıdan denemek için Swagger sayfası (`http://localhost:8080/swagger-ui.html`) da var.
 
+**Canlı demo:** [elzemaltiokka.github.io/expense-tracker-api](https://elzemaltiokka.github.io/expense-tracker-api/). Sunucu olmadan çalışan bu sürümde API tarayıcıda taklit edilir; örnek veriler ve eklenen harcamalar yalnızca ziyaretçinin tarayıcısında saklanır.
+
 ![Web arayüzü](docs/ekran-goruntusu.png)
 
 ## Kullanılan Teknolojiler
@@ -43,7 +45,8 @@ demo/src/main/java/com/example/demo
 ├── exception/    ExpenseNotFoundException, GlobalExceptionHandler → hata yönetimi
 └── config/       OpenApiConfig            → Swagger sayfasının başlığı ve açıklaması
 
-demo/src/main/resources/static/index.html  → web arayüzü (ana sayfa)
+demo/src/main/resources/static/index.html  → web arayüzü (ana sayfa, GitHub Pages'te demo modu)
+.github/workflows/pages.yml                → demo sitesini GitHub Pages'te yayınlar
 ```
 
 ## Kurulum ve Çalıştırma
@@ -75,6 +78,12 @@ Uygulama açıldıktan sonra:
 - Web arayüzü: `http://localhost:8080`
 - Swagger: `http://localhost:8080/swagger-ui.html`
 - API: `http://localhost:8080/api/expenses`
+
+## Canlı demo (GitHub Pages)
+
+`master` dalına yapılan her push'ta `.github/workflows/pages.yml` web arayüzünü GitHub Pages'te yayınlar. Sayfa `github.io` adresinde açıldığında demo moduna geçer: aynı REST API'yi (adresler, doğrulama kuralları ve hata mesajları) tarayıcıda taklit eder ve verileri `localStorage`'da tutar. Demo modu yerelde de denenebilir: `http://localhost:8080/?demo`
+
+İlk yayın için bir kez: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 ## Endpointler
 
