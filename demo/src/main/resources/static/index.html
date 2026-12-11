@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gider Takip</title>
+<meta name="theme-color" content="#E6F1FA">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235798D7'/%3E%3Crect x='7' y='16' width='4.5' height='9' rx='2' fill='%23E6F1FA'/%3E%3Crect x='13.75' y='11' width='4.5' height='14' rx='2' fill='%23E6F1FA'/%3E%3Crect x='20.5' y='6' width='4.5' height='19' rx='2' fill='%23B9C255'/%3E%3C/svg%3E">
+<style>
+  /* Gider Takip web arayüzü. Renkler: Pistachio #B9C255, Frost #E6F1FA, Iced Denim #5798D7.
+     Pistachio = "bu ay" (özet kartı ve bütçe), Iced Denim = veriler ve grafikler, Frost = zemin. */
+  :root {
+    --frost: #e6f1fa;
+    --frost-koyu: #d3e3f1;
+    --kar: #ffffff;
+    --kar-2: #f5f9fd;
+    --denim: #5798d7;
+    --denim-acik: #c3daf1;
+    --denim-koyu: #2a64a0;
+    --denim-derin: #24599a;
+    --gece: #133251;
+    --ikincil: #4e6478;
+    --pistachio: #b9c255;
+    --pistachio-acik: #eef2cf;
+    --pistachio-iz: #dde7a3;
+    --kirmizi: #b42318;
+    --kirmizi-acik: #fdecea;
+    --isi-0: #edf3f9; /* çubukların boş izi */
+    --yazi: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --baslik: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; } /* display verilen bileşenler de hidden ile gizlensin */
+  body { margin: 0; background: var(--frost); color: var(--gece); font-family: var(--yazi); font-size: 15px; line-height: 1.55; }
+  .sayfa { max-width: 1200px; margin: 0 auto; padding: 28px 28px 40px; }
+  h1, h2, h3 { font-family: var(--baslik); margin: 0; font-weight: 600; letter-spacing: -0.005em; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: var(--denim-derin); }
+  :focus-visible { outline: 2px solid var(--denim-koyu); outline-offset: 2px; }
+  .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  kbd { font-family: var(--yazi); font-size: 0.75rem; font-weight: 600; line-height: 1; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--frost-koyu); background: var(--kar); color: var(--ikincil); }
+
+  /* ---------- üst bar ---------- */
+  .ust { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
+  .marka { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--gece); }
+  .marka h1 { font-size: 1.55rem; }
+  .ust-sag { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .ust-sag > a { font-weight: 600; text-decoration: none; color: var(--ikincil); }
+  .ust-sag > a:hover { color: var(--denim-derin); text-decoration: underline; text-underline-offset: 3px; }
+
+  .dugme { display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: 11px; padding: 10px 16px; font-weight: 600; background: var(--denim-koyu); color: #fff; }
+  .dugme:hover { background: var(--denim-derin); }
+  .dugme kbd { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.35); color: #fff; }
+  .dugme.ikincil { background: var(--kar); color: var(--denim-derin); box-shadow: inset 0 0 0 1px var(--frost-koyu); }
+  .dugme.ikincil:hover { background: var(--kar-2); box-shadow: inset 0 0 0 1px var(--denim-acik); }
+  .dugme.tehlike { background: var(--kar); color: var(--kirmizi); box-shadow: inset 0 0 0 1px #f1c8c3; }
+  .dugme.kucuk { padding: 7px 12px; border-radius: 9px; font-size: 0.9rem; }
+  .dugme:disabled { opacity: 0.45; cursor: not-allowed; }
+  .dugme.ikincil:disabled:hover { background: var(--kar); box-shadow: inset 0 0 0 1px var(--frost-koyu); }
+  .metin-dugme { background: none; border: 0; padding: 4px 8px; border-radius: 7px; color: var(--denim-derin); font-weight: 600; }
+  .metin-dugme:hover { background: var(--frost); }
+  .metin-dugme.sil { color: var(--kirmizi); }
+  .metin-dugme.sil:hover { background: var(--kirmizi-acik); }
+
+  .uyari { background: var(--kirmizi-acik); color: var(--kirmizi); border-radius: 12px; padding: 12px 16px; margin: 0 0 20px; font-weight: 600; }
+  .uyari[hidden] { display: none; }
+
+  /* ---------- kahraman: bu ay + istatistikler ---------- */
+  .kahraman { display: grid; grid-template-columns: minmax(300px, 1.05fr) 2fr; gap: 18px; margin-bottom: 18px; }
+  .bu-ay { position: relative; background: var(--pistachio); border-radius: 22px; padding: 24px 26px 22px; color: var(--gece); }
+  .bu-ay .etiket { margin: 0; font-weight: 600; }
+  .bu-ay .ay-adi { margin: 0; font-size: 0.9rem; opacity: 0.8; }
+  .bu-ay .buyuk { margin: 10px 0 4px; font-family: var(--baslik); font-size: 2.9rem; line-height: 1.05; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .bu-ay .degisim { margin: 0; font-weight: 600; }
+  /* ay içi gidişat: ayın başından bugüne biriken harcama (+ bütçe temposu) */
+  .gidisat { position: relative; height: 92px; margin-top: 16px; }
+  .gidisat svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; cursor: crosshair; }
+  .gidisat .dolgu { fill: rgba(19, 50, 81, 0.12); }
+  .gidisat .cizgi { fill: none; stroke: var(--gece); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .gidisat .taban { stroke: rgba(19, 50, 81, 0.28); }
+  .gidisat .tempo { fill: none; stroke: rgba(19, 50, 81, 0.6); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .gidisat .nokta { fill: var(--gece); stroke: var(--pistachio); stroke-width: 2; }
+  .gidisat .imlec { stroke: var(--gece); stroke-width: 1; }
+  .gidisat text { font-family: var(--yazi); font-size: 11px; fill: rgba(19, 50, 81, 0.78); font-variant-numeric: tabular-nums; }
+  .gidisat text.tempo-etiket { fill: var(--gece); font-weight: 600; }
+  .butce { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(19, 50, 81, 0.16); }
+  .butce-ust { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .butce-ust span { font-weight: 600; }
+  .butce .metin-dugme { color: var(--gece); text-decoration: underline; text-underline-offset: 3px; padding: 2px 4px; }
+  .butce .metin-dugme:hover { background: rgba(255, 255, 255, 0.35); }
+  .olcer { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.55); margin: 9px 0 7px; overflow: hidden; }
+  .olcer i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--gece); transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .butce.asildi .olcer i { background: var(--kirmizi); }
+  .olcer[hidden] { display: none; }
+  .butce p { margin: 0; font-size: 0.9rem; }
+
+  /* özet satırları: tek panelde hesap dökümü gibi; solda etiket, sağda değer */
+  .istatistikler { display: flex; flex-direction: column; margin: 0; padding: 4px 24px; background: var(--kar); border: 1px solid var(--frost-koyu); border-radius: 18px; }
+  .istatistik { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 18px; align-content: center; padding: 14px 0; border-bottom: 1px solid #eaf1f8; min-width: 0; }
+  .istatistik:last-child { border-bottom: 0; }
+  .istatistik dt { grid-column: 1; grid-row: 1; color: var(--gece); font-weight: 600; }
+  .istatistik dd { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; text-align: right; font-family: var(--baslik); font-size: 1.6rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .istatistik dd.not { grid-column: 1; grid-row: 2; align-self: start; text-align: left; font-family: var(--yazi); font-size: 0.88rem; font-weight: 400; color: var(--ikincil); margin-top: 1px; }
+
+  /* ---------- paneller ---------- */
+  .panel { background: var(--kar); border: 1px solid var(--frost-koyu); border-radius: 18px; padding: 22px 24px; min-width: 0; }
+  .panel-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .panel h2 { font-size: 1.15rem; }
+  .panel-not { margin: 2px 0 0; color: var(--ikincil); font-size: 0.9rem; }
+  .ikili { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }
+  .ikili > .panel { display: flex; flex-direction: column; }
+
+  .secici { display: inline-flex; background: var(--frost); border-radius: 10px; padding: 3px; }
+  .secici button { border: 0; background: none; padding: 5px 12px; border-radius: 8px; font-weight: 600; color: var(--ikincil); font-size: 0.88rem; }
+  .secici button[aria-pressed="true"] { background: var(--kar); color: var(--gece); box-shadow: 0 1px 2px rgba(19, 50, 81, 0.12); }
+
+  /* aylık grafik */
+  .aylik { position: relative; flex: 1 1 auto; min-height: 240px; margin-top: 14px; }
+  .aylik svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .aylik text { font-family: var(--yazi); font-size: 12px; fill: var(--ikincil); font-variant-numeric: tabular-nums; }
+  .aylik text.deger { fill: var(--gece); font-weight: 700; }
+  .aylik .izgara { stroke: #e3edf6; }
+  .aylik .eksen { stroke: #b9cde0; }
+  .aylik .ay { cursor: pointer; outline: none; }
+  .aylik .ay .hedef { fill: transparent; }
+  .aylik .ay:hover .hedef { fill: var(--kar-2); }
+  .aylik .ay:focus-visible .hedef { stroke: var(--denim-koyu); stroke-width: 2; }
+  .aylik .ay.secili .hedef { fill: var(--pistachio-acik); }
+  .aylik .cubuk { fill: var(--denim); }
+  .aylik .cubuk.simdi { fill: var(--denim-derin); }
+  .aylik.canli .cubuk { transform-box: fill-box; transform-origin: 50% 100%; animation: buyu 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes buyu { from { transform: scaleY(0); } }
+  .bos-grafik { position: absolute; inset: 0 0 28px 56px; display: grid; place-items: center; color: var(--ikincil); text-align: center; padding: 0 12px; }
+
+  /* kategoriler */
+  .kategoriler { list-style: none; margin: 14px 0 0; padding: 0; }
+  .kategoriler li + li { margin-top: 4px; }
+  .kat { display: grid; grid-template-columns: minmax(0, 1fr) auto 4ch; column-gap: 12px; row-gap: 6px; align-items: baseline; width: calc(100% + 16px); margin: 0 -8px; padding: 7px 8px; border: 0; border-radius: 10px; background: none; text-align: left; }
+  button.kat:hover { background: var(--kar-2); }
+  .kat.secili { background: var(--pistachio-acik); }
+  .kat .ad { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kat .miktar { font-variant-numeric: tabular-nums; }
+  .kat .yuzde { text-align: right; color: var(--ikincil); font-variant-numeric: tabular-nums; }
+  .kat .iz { grid-column: 1 / -1; height: 8px; border-radius: 0 5px 5px 0; background: var(--isi-0); }
+  .kat .iz i { display: block; height: 100%; width: 0; min-width: 2px; border-radius: 0 5px 5px 0; background: var(--denim); transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .kat.diger .iz i { background: var(--denim-acik); }
+  .kat.diger { cursor: default; }
+  .bos-liste { color: var(--ikincil); margin-top: 16px; }
+
+  /* harcama takvimi (aylık) */
+  .takvim-panel { margin-bottom: 18px; }
+  .ay-gezgini { display: flex; align-items: center; gap: 6px; }
+  .ay-gezgini strong { font-family: var(--baslik); font-weight: 600; min-width: 124px; text-align: center; }
+  .ok-dugme { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--frost-koyu); border-radius: 10px; background: var(--kar); font-size: 1.2rem; line-height: 1; }
+  .ok-dugme:hover:not(:disabled) { background: var(--kar-2); border-color: var(--denim-acik); }
+  .ok-dugme:disabled { opacity: 0.35; cursor: not-allowed; }
+  .takvim-duzen { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 30px; margin-top: 18px; align-items: start; }
+  .hafta-basliklari, .takvim { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .hafta-basliklari { margin-bottom: 6px; }
+  .hafta-basliklari span { padding-left: 9px; font-size: 0.8rem; font-weight: 600; color: var(--ikincil); }
+  .gun { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 76px; min-width: 0; padding: 8px 9px 9px; border: 1px solid #e3edf6; border-radius: 12px; background: var(--kar); text-align: left; }
+  .gun:hover:not(:disabled) { background: var(--kar-2); border-color: var(--denim-acik); }
+  .gun .no { font-size: 0.85rem; font-weight: 600; color: var(--ikincil); }
+  .gun .tutar { font-family: var(--baslik); font-size: 0.98rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .gun .cubuk { width: 100%; height: 4px; margin-top: auto; border-radius: 2px; background: var(--isi-0); }
+  .gun .cubuk i { display: block; height: 100%; min-width: 3px; border-radius: 2px; background: var(--denim); }
+  .gun.bugun { border-color: var(--denim-koyu); box-shadow: inset 0 0 0 1px var(--denim-koyu); }
+  .gun.bugun .no { color: var(--denim-derin); }
+  .gun.secili { background: var(--pistachio-acik); border-color: var(--pistachio); box-shadow: inset 0 0 0 1px var(--pistachio); }
+  .gun:disabled { background: transparent; border-color: transparent; cursor: default; }
+  .gun:disabled .no { opacity: 0.5; font-weight: 500; }
+  .takvim-sag h3 { font-size: 1rem; margin-bottom: 10px; }
+  .hafta-gunleri { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 9px; }
+  .hafta-gunleri li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 10.5ch; gap: 10px; align-items: center; font-size: 0.9rem; }
+  .hafta-gunleri .ad { color: var(--ikincil); font-weight: 600; }
+  .hafta-gunleri .iz { height: 8px; border-radius: 0 5px 5px 0; background: var(--isi-0); }
+  .hafta-gunleri .iz i { display: block; height: 100%; border-radius: 0 5px 5px 0; background: var(--denim); }
+  .hafta-gunleri .deger { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .takvim-ozet { display: grid; gap: 12px; margin: 0; padding-top: 14px; border-top: 1px solid var(--frost-koyu); }
+  .takvim-ozet dt { color: var(--ikincil); font-size: 0.85rem; font-weight: 600; }
+  .takvim-ozet dd { margin: 1px 0 0; font-weight: 600; }
+
+  .ipucu-kutu { position: fixed; z-index: 40; pointer-events: none; max-width: 260px; background: var(--gece); color: #fff; border-radius: 10px; padding: 8px 11px; font-size: 0.85rem; line-height: 1.35; box-shadow: 0 10px 24px rgba(19, 50, 81, 0.25); }
+  .ipucu-kutu strong { display: block; font-family: var(--baslik); font-size: 1.02rem; }
+  .ipucu-kutu[hidden] { display: none; }
+
+  /* ---------- tablo ---------- */
+  .filtreler { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 16px 0 0; }
+  .filtreler label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; color: var(--ikincil); }
+  .filtreler .ara { flex: 1 1 240px; }
+  input, select { font: inherit; color: var(--gece); background: var(--kar); border: 1px solid var(--frost-koyu); border-radius: 10px; padding: 8px 11px; min-width: 0; }
+  input:hover, select:hover { border-color: var(--denim-acik); }
+  input:focus, select:focus { outline: 2px solid var(--denim); outline-offset: 0; border-color: var(--denim); }
+  .ara-kutu { position: relative; }
+  .ara-kutu kbd { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+  .ara-kutu input { width: 100%; padding-right: 34px; }
+  .ipucu { color: var(--kirmizi); font-size: 0.88rem; margin: 8px 0 0; }
+  .ipucu:empty { display: none; }
+  .etiketler { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; min-height: 30px; }
+  .etiketler .yok { color: var(--ikincil); }
+  .filtre-etiketi { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 4px 6px 4px 12px; background: var(--pistachio-acik); color: var(--gece); font-weight: 600; font-size: 0.88rem; }
+  .filtre-etiketi span[aria-hidden] { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(19, 50, 81, 0.1); font-size: 0.8rem; }
+  .filtre-etiketi:hover span[aria-hidden] { background: rgba(19, 50, 81, 0.2); }
+
+  .tablo-kap { margin-top: 8px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.85rem; color: var(--ikincil); font-weight: 600; padding: 10px; border-bottom: 1px solid var(--frost-koyu); white-space: nowrap; }
+  th button { border: 0; background: none; padding: 0; font-weight: 600; color: inherit; display: inline-flex; gap: 5px; align-items: center; }
+  th button:hover { color: var(--gece); }
+  th button .ok { opacity: 0; font-size: 0.72em; }
+  th[aria-sort] button .ok { opacity: 1; }
+  td { padding: 11px 10px; border-bottom: 1px solid #eaf1f8; vertical-align: middle; }
+  tbody tr:hover { background: var(--kar-2); }
+  tbody tr.yeni { animation: parla 1.8s ease-out; }
+  @keyframes parla { from { background: var(--pistachio-acik); } to { background: transparent; } }
+  .sayi { text-align: right; }
+  td.tarih { color: var(--ikincil); white-space: nowrap; }
+  td.baslik { font-weight: 600; overflow-wrap: anywhere; }
+  td.tutar { font-family: var(--baslik); font-weight: 600; white-space: nowrap; }
+  .kat-etiketi { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--frost); font-size: 0.85rem; white-space: nowrap; }
+  td.islemler { text-align: right; white-space: nowrap; }
+  .soru { color: var(--kirmizi); font-weight: 600; margin-right: 4px; }
+  tfoot td { border-bottom: 0; font-weight: 600; padding-top: 14px; }
+  tfoot[hidden] { display: none; }
+  .daha-fazla { display: flex; justify-content: center; margin-top: 14px; }
+  .daha-fazla[hidden], .bos[hidden] { display: none; }
+  .bos { text-align: center; padding: 30px 12px 14px; color: var(--ikincil); }
+  .bos p { margin: 0 0 12px; }
+  @media (min-width: 721px) {
+    table { table-layout: fixed; }
+    thead th:nth-child(1) { width: 15%; }
+    thead th:nth-child(2) { width: 31%; }
+    thead th:nth-child(3) { width: 20%; }
+    thead th:nth-child(4) { width: 15%; }
+    thead th:nth-child(5) { width: 19%; }
+  }
+
+  .alt { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 26px; color: var(--ikincil); font-size: 0.88rem; }
+  .alt span { display: inline-flex; gap: 6px; align-items: center; }
+
+  /* ---------- pencereler ---------- */
+  dialog { border: 0; border-radius: 20px; padding: 0; width: min(460px, calc(100vw - 28px)); background: var(--kar); color: var(--gece); box-shadow: 0 30px 70px rgba(19, 50, 81, 0.28); }
+  dialog::backdrop { background: rgba(19, 50, 81, 0.35); backdrop-filter: blur(3px); }
+  dialog[open] { animation: ac 0.18s ease-out; }
+  @keyframes ac { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+  dialog form, .pencere-ic { padding: 24px 26px 22px; }
+  dialog h2 { font-size: 1.3rem; margin-bottom: 16px; }
+  .alan { margin-bottom: 13px; }
+  .alan > label { display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 5px; }
+  .alan input { width: 100%; padding: 10px 12px; }
+  .alan input[aria-invalid="true"] { border-color: var(--kirmizi); }
+  .alan-hata { color: var(--kirmizi); font-size: 0.86rem; margin: 4px 0 0; }
+  .alan-hata:empty { display: none; }
+  .yan-yana { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .yan-yana > * { min-width: 0; }
+  .oneriler { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .oneriler button { border: 1px solid var(--frost-koyu); background: var(--kar-2); border-radius: 999px; padding: 3px 11px; font-size: 0.85rem; font-weight: 600; color: var(--ikincil); }
+  .oneriler button:hover, .oneriler button[aria-pressed="true"] { background: var(--pistachio-acik); border-color: var(--pistachio-iz); color: var(--gece); }
+  .form-hata { color: var(--kirmizi); font-weight: 600; margin: 4px 0 0; }
+  .form-hata:empty { display: none; }
+  .dugmeler { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 18px; }
+  .dugmeler .sola { margin-right: auto; }
+  .kisayollar { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; margin: 0; }
+  .kisayollar dt { display: flex; gap: 4px; }
+  .kisayollar dd { margin: 0; }
+
+  .bildirim { position: fixed; left: 50%; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 14px; transform: translate(-50%, 140%); opacity: 0; transition: transform 0.25s ease, opacity 0.25s ease; background: var(--gece); color: #fff; padding: 11px 12px 11px 18px; border-radius: 14px; font-weight: 600; box-shadow: 0 14px 30px rgba(19, 50, 81, 0.3); max-width: calc(100vw - 28px); }
+  .bildirim.acik { transform: translate(-50%, 0); opacity: 1; }
+  .bildirim button { border: 0; border-radius: 9px; padding: 6px 12px; background: var(--pistachio); color: var(--gece); font-weight: 700; }
+  .bildirim button[hidden] { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  /* ---------- dar ekranlar ---------- */
+  @media (max-width: 1000px) {
+    .kahraman, .ikili { grid-template-columns: 1fr; }
+    .takvim-duzen { grid-template-columns: minmax(0, 1fr) 230px; gap: 22px; }
+  }
+  @media (max-width: 720px) {
+    .sayfa { padding: 18px 12px 32px; }
+    .ust-sag > a { display: none; }
+    .dugme kbd, .ara-kutu kbd, .alt { display: none; }
+    .bu-ay { padding: 20px; border-radius: 18px; }
+    .bu-ay .buyuk { font-size: 2.4rem; }
+    .istatistikler { padding: 2px 16px; border-radius: 16px; }
+    .istatistik { padding: 12px 0; }
+    .istatistik dd { font-size: 1.25rem; }
+    .panel { padding: 16px 14px; border-radius: 16px; }
+    .filtreler label { flex: 1 1 140px; }
+    .filtreler .ara { flex-basis: 100%; }
+    .takvim-duzen { grid-template-columns: 1fr; gap: 22px; }
+    .hafta-basliklari, .takvim { gap: 4px; }
+    .hafta-basliklari span { padding-left: 0; text-align: center; }
+    .gun { min-height: 54px; padding: 5px 3px 6px; border-radius: 9px; align-items: center; }
+    .gun .no { font-size: 0.75rem; }
+    .gun .tutar { font-size: 0.66rem; }
+    .ay-gezgini strong { min-width: 104px; }
+    thead { display: none; }
+    tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 11px 2px; border-bottom: 1px solid #eaf1f8; }
+    tbody td { padding: 0; border: 0; }
+    td.baslik { grid-column: 1; grid-row: 1; }
+    td.tutar { grid-column: 2; grid-row: 1; text-align: right; }
+    td.tarih { grid-column: 1; grid-row: 2; font-size: 0.88rem; }
+    td.kategori { grid-column: 1; grid-row: 3; }
+    td.islemler { grid-column: 2; grid-row: 2 / span 2; align-self: end; }
+    tfoot tr { display: grid; grid-template-columns: 1fr auto; }
+    tfoot td { padding: 14px 2px 0; }
+    tfoot td:empty { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="sayfa">
+  <header class="ust">
+    <a class="marka" href="/">
+      <svg width="38" height="38" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5798D7"/><rect x="7" y="16" width="4.5" height="9" rx="2" fill="#E6F1FA"/><rect x="13.75" y="11" width="4.5" height="14" rx="2" fill="#E6F1FA"/><rect x="20.5" y="6" width="4.5" height="19" rx="2" fill="#B9C255"/></svg>
+      <h1>Gider Takip</h1>
+    </a>
+    <nav class="ust-sag" aria-label="Üst menü">
+      <a href="/swagger-ui.html">API dokümantasyonu</a>
+      <button class="dugme" type="button" id="yeni-dugme" aria-keyshortcuts="N">Harcama ekle <kbd>N</kbd></button>
+    </nav>
+  </header>
+
+  <p class="uyari" id="sunucu-uyari" role="alert" hidden>Sunucuya ulaşılamadı. Uygulamanın çalıştığından emin ol, sonra sayfayı yenile.</p>
+
+  <section class="kahraman" aria-label="Özet">
+    <div class="bu-ay">
+      <p class="etiket">Bu ay harcadığın</p>
+      <p class="ay-adi" id="bu-ay-adi"></p>
+      <p class="buyuk" id="bu-ay">₺0,00</p>
+      <p class="degisim" id="bu-ay-not"></p>
+      <div class="gidisat" id="gidisat"></div>
+      <div class="butce" id="butce">
+        <div class="butce-ust">
+          <span id="butce-baslik">Aylık bütçe</span>
+          <button class="metin-dugme" type="button" id="butce-dugme">Bütçe belirle</button>
+        </div>
+        <div class="olcer" id="olcer" role="meter" aria-labelledby="butce-baslik" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="olcer-dolu"></i></div>
+        <p id="butce-not">Bir bütçe belirlersen bu ay ne kadarını kullandığını burada görürsün.</p>
+      </div>
+    </div>
+    <dl class="istatistikler">
+      <div class="istatistik"><dt id="gecen-ay-etiket">Geçen ay</dt><dd id="gecen-ay">₺0,00</dd><dd class="not" id="gecen-ay-not"></dd></div>
+      <div class="istatistik"><dt>Bu ay günlük ortalama</dt><dd id="gunluk">₺0,00</dd><dd class="not" id="gunluk-not"></dd></div>
+      <div class="istatistik"><dt>Toplam</dt><dd id="toplam">₺0,00</dd><dd class="not" id="toplam-not"></dd></div>
+      <div class="istatistik"><dt>En çok harcanan kategori</dt><dd id="en-cok">–</dd><dd class="not" id="en-cok-not"></dd></div>
+    </dl>
+  </section>
+
+  <div class="ikili">
+    <section class="panel" aria-labelledby="aylik-baslik">
+      <div class="panel-bas">
+        <div>
+          <h2 id="aylik-baslik">Aylık harcama</h2>
+          <p class="panel-not">Bir aya tıklayınca tablo o aya göre süzülür.</p>
+        </div>
+        <div class="secici" role="group" aria-label="Grafik aralığı">
+          <button type="button" data-ay="6" aria-pressed="true">6 ay</button>
+          <button type="button" data-ay="12" aria-pressed="false">12 ay</button>
+        </div>
+      </div>
+      <div class="aylik" id="aylik"></div>
+      <table class="gizli" id="aylik-tablo"><caption>Aylık harcama toplamları</caption><thead><tr><th>Ay</th><th>Tutar</th></tr></thead><tbody></tbody></table>
+    </section>
+    <section class="panel" aria-labelledby="kategori-baslik">
+      <h2 id="kategori-baslik">Kategoriler</h2>
+      <p class="panel-not">Tüm harcamalar. Bir kategoriye tıklayınca tablo süzülür.</p>
+      <ol class="kategoriler" id="kategoriler"></ol>
+    </section>
+  </div>
+
+  <section class="panel takvim-panel" aria-labelledby="takvim-baslik">
+    <div class="panel-bas">
+      <div>
+        <h2 id="takvim-baslik">Harcama takvimi</h2>
+        <p class="panel-not">Bir güne tıklayınca tablo o güne göre süzülür. Ok tuşlarıyla günler arasında gezebilirsin.</p>
+      </div>
+      <div class="ay-gezgini">
+        <button class="metin-dugme" type="button" id="takvim-bugun">Bu aya dön</button>
+        <button class="ok-dugme" type="button" id="takvim-onceki" aria-label="Önceki ay">‹</button>
+        <strong id="takvim-ay" aria-live="polite"></strong>
+        <button class="ok-dugme" type="button" id="takvim-sonraki" aria-label="Sonraki ay">›</button>
+      </div>
+    </div>
+    <div class="takvim-duzen">
+      <div>
+        <div class="hafta-basliklari" aria-hidden="true"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+        <div class="takvim" id="takvim" role="group" aria-labelledby="takvim-ay"></div>
+      </div>
+      <aside class="takvim-sag" aria-label="Ayın özeti">
+        <h3>Haftanın günleri</h3>
+        <ol class="hafta-gunleri" id="hafta-gunleri"></ol>
+        <dl class="takvim-ozet">
+          <div><dt>Harcama yapılan gün</dt><dd id="takvim-gun-sayisi">0</dd></div>
+          <div><dt>Harcamasız gün</dt><dd id="takvim-bos-gun">0</dd></div>
+          <div><dt>En yoğun gün</dt><dd id="takvim-en-yogun">–</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <section class="panel" id="tablo-panel" aria-labelledby="tablo-baslik">
+    <div class="panel-bas">
+      <div>
+        <h2 id="tablo-baslik">Harcamalar</h2>
+        <p class="panel-not" id="tablo-not"></p>
+      </div>
+      <button class="dugme ikincil kucuk" type="button" id="csv-dugme">CSV indir</button>
+    </div>
+    <div class="filtreler">
+      <label class="ara">Ara
+        <span class="ara-kutu"><input type="search" id="ara" placeholder="Başlık veya kategori" autocomplete="off" aria-keyshortcuts="/"><kbd>/</kbd></span>
+      </label>
+      <label>Kategori<select id="filtre-kategori"><option value="">Tümü</option></select></label>
+      <label>Başlangıç<input type="date" id="filtre-baslangic" min="1900-01-01"></label>
+      <label>Bitiş<input type="date" id="filtre-bitis" min="1900-01-01"></label>
+    </div>
+    <p class="ipucu" id="filtre-ipucu" aria-live="polite"></p>
+    <div class="etiketler" id="etiketler" aria-label="Etkin filtreler"></div>
+    <div class="tablo-kap">
+      <table>
+        <thead>
+          <tr>
+            <th id="th-tarih" aria-sort="descending"><button type="button" data-sirala="tarih">Tarih <span class="ok" aria-hidden="true">▼</span></button></th>
+            <th>Başlık</th>
+            <th>Kategori</th>
+            <th id="th-tutar" class="sayi"><button type="button" data-sirala="miktar">Tutar <span class="ok" aria-hidden="true">▼</span></button></th>
+            <th><span class="gizli">İşlemler</span></th>
+          </tr>
+        </thead>
+        <tbody id="satirlar"></tbody>
+        <tfoot id="tablo-alt"><tr><td colspan="3" id="alt-sayi"></td><td class="sayi tutar" id="alt-toplam"></td><td></td></tr></tfoot>
+      </table>
+    </div>
+    <div class="daha-fazla" id="daha-fazla" hidden><button class="dugme ikincil" type="button" id="daha-fazla-dugme">Daha fazla göster</button></div>
+    <div class="bos" id="bos" hidden>
+      <p id="bos-metin"></p>
+      <button class="dugme" type="button" id="bos-dugme">İlk harcamanı ekle</button>
+    </div>
+  </section>
+
+  <footer class="alt" aria-label="Klavye kısayolları">
+    <span><kbd>N</kbd> yeni harcama</span>
+    <span><kbd>/</kbd> ara</span>
+    <span><kbd>?</kbd> tüm kısayollar</span>
+  </footer>
+</div>
+
+<dialog id="form-pencere" aria-labelledby="form-baslik">
+  <form id="form" novalidate>
+    <h2 id="form-baslik">Harcama ekle</h2>
+    <div class="alan">
+      <label for="baslik">Başlık</label>
+      <input id="baslik" maxlength="100" autocomplete="off" placeholder="ör. Market alışverişi" aria-describedby="hata-baslik">
+      <p class="alan-hata" id="hata-baslik"></p>
+    </div>
+    <div class="yan-yana">
+      <div class="alan">
+        <label for="miktar">Tutar (₺)</label>
+        <input id="miktar" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00" aria-describedby="hata-miktar">
+        <p class="alan-hata" id="hata-miktar"></p>
+      </div>
+      <div class="alan">
+        <label for="tarih">Tarih</label>
+        <input id="tarih" type="date" min="1900-01-01" aria-describedby="hata-tarih">
+        <p class="alan-hata" id="hata-tarih"></p>
+      </div>
+    </div>
+    <div class="alan">
+      <label for="kategori">Kategori</label>
+      <input id="kategori" maxlength="50" list="kategori-onerileri" autocomplete="off" placeholder="ör. Market, Fatura, Ulaşım" aria-describedby="hata-kategori">
+      <datalist id="kategori-onerileri"></datalist>
+      <div class="oneriler" id="oneriler" aria-label="Sık kullanılan kategoriler"></div>
+      <p class="alan-hata" id="hata-kategori"></p>
+    </div>
+    <p class="form-hata" id="form-hata" role="alert"></p>
+    <div class="dugmeler">
+      <button class="dugme ikincil" type="button" id="vazgec">Vazgeç</button>
+      <button class="dugme" type="submit" id="kaydet">Harcamayı ekle</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="butce-pencere" aria-labelledby="butce-pencere-baslik">
+  <form id="butce-form" novalidate>
+    <h2 id="butce-pencere-baslik">Aylık bütçe</h2>
+    <div class="alan">
+      <label for="butce-tutar">Her ay en fazla ne kadar harcamak istiyorsun? (₺)</label>
+      <input id="butce-tutar" type="number" step="0.01" min="0.01" inputmode="decimal" aria-describedby="butce-hata butce-aciklama">
+      <p class="alan-hata" id="butce-hata"></p>
+      <p class="panel-not" id="butce-aciklama">Bütçe bu tarayıcıda saklanır, sunucuya gönderilmez.</p>
+    </div>
+    <div class="dugmeler">
+      <button class="dugme tehlike sola" type="button" id="butce-kaldir">Bütçeyi kaldır</button>
+      <button class="dugme ikincil" type="button" id="butce-vazgec">Vazgeç</button>
+      <button class="dugme" type="submit">Bütçeyi kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="kisayol-pencere" aria-labelledby="kisayol-baslik">
+  <div class="pencere-ic">
+    <h2 id="kisayol-baslik">Klavye kısayolları</h2>
+    <dl class="kisayollar">
+      <dt><kbd>N</kbd></dt><dd>Yeni harcama ekle</dd>
+      <dt><kbd>/</kbd></dt><dd>Aramaya git</dd>
+      <dt><kbd>?</kbd></dt><dd>Bu listeyi göster</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Açık pencereyi kapat</dd>
+      <dt><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd></dt><dd>Harcama takviminde gün değiştir</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Seçili ayı ya da günü süz</dd>
+    </dl>
+    <div class="dugmeler"><button class="dugme" type="button" id="kisayol-kapat">Tamam</button></div>
+  </div>
+</dialog>
+
+<div class="ipucu-kutu" id="ipucu" hidden></div>
+<div class="bildirim" id="bildirim" role="status" aria-live="polite"><span id="bildirim-metin"></span><button type="button" id="bildirim-eylem" hidden></button></div>
+
+<script>
+  const API = '/api/expenses';
+  const BUTCE_ANAHTARI = 'gider-takip:aylik-butce';
+  const para = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
+  const kisaPara = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
+  const sikiPara = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', notation: 'compact', maximumFractionDigits: 1 });
+  const ayUzun = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' });
+  const ayKisa = new Intl.DateTimeFormat('tr-TR', { month: 'short' });
+  const gunUzun = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
+  const gunOrta = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const azHareket = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s) => document.querySelector(s);
+  const alanlar = ['baslik', 'miktar', 'kategori', 'tarih'];
+
+  const durum = {
+    hepsi: [],
+    liste: [],
+    duzenlenenId: null,
+    silinecekId: null,
+    yeniId: null,
+    siralama: { alan: 'tarih', yon: -1 },
+    sinir: 10,
+    aySayisi: 6,
+    grafikCanli: true,
+    kategoriCanli: true,
+    seciliGun: null,
+    takvimAy: null,      // takvimde gösterilen ayın ilk günü
+    takvimOdak: null,    // ay değişince odaklanacak gün
+  };
+
+  // ---------- yardımcılar ----------
+  function el(etiket, sinif, metin) {
+    const e = document.createElement(etiket);
+    if (sinif) e.className = sinif;
+    if (metin !== undefined) e.textContent = metin;
+    return e;
+  }
+  function svg(etiket, nitelikler) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', etiket);
+    for (const [k, v] of Object.entries(nitelikler || {})) e.setAttribute(k, v);
+    return e;
+  }
+  const kurus = (m) => Math.round(Number(m) * 100);
+  const tl = (k) => para.format(k / 100);
+  const tarihYaz = (iso) => iso.split('-').reverse().join('.');
+  const ikiHane = (n) => String(n).padStart(2, '0');
+  const isoYerel = (d) => d.getFullYear() + '-' + ikiHane(d.getMonth() + 1) + '-' + ikiHane(d.getDate());
+  const ayAnahtari = (d) => d.getFullYear() + '-' + ikiHane(d.getMonth() + 1);
+  const isoTarih = (iso) => { const [y, a, g] = iso.split('-').map(Number); return new Date(y, a - 1, g); };
+  const kucuk = (s) => s.toLocaleLowerCase('tr');
+  const bugun = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const ayinSonGunu = (y, a) => y + '-' + ikiHane(a + 1) + '-' + ikiHane(new Date(y, a + 1, 0).getDate());
+  const yaziyorMu = (t) => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+
+  function depoOku(anahtar) { try { return localStorage.getItem(anahtar); } catch (e) { return null; } }
+  function depoYaz(anahtar, deger) { try { if (deger === null) localStorage.removeItem(anahtar); else localStorage.setItem(anahtar, deger); } catch (e) { /* gizli sekme vb. */ } }
+
+  // ---------- bildirim (isteğe bağlı "Geri al" düğmesiyle) ----------
+  let bildirimZamani;
+  function bildir(metin, eylem) {
+    const kutu = $('#bildirim');
+    const dugme = $('#bildirim-eylem');
+    $('#bildirim-metin').textContent = metin;
+    dugme.hidden = !eylem;
+    dugme.onclick = null;
+    if (eylem) {
+      dugme.textContent = eylem.etiket;
+      dugme.onclick = () => { bildirimiKapat(); eylem.fn(); };
+    }
+    kutu.classList.add('acik');
+    clearTimeout(bildirimZamani);
+    bildirimZamani = setTimeout(bildirimiKapat, eylem ? 6000 : 3000);
+  }
+  function bildirimiKapat() {
+    $('#bildirim').classList.remove('acik');
+    $('#bildirim-eylem').hidden = true;
+  }
+
+  // ---------- sayı animasyonu ----------
+  function sayac(eleman, hedef) {
+    const once = Number(eleman.dataset.kurus || 0);
+    eleman.dataset.kurus = hedef;
+    cancelAnimationFrame(eleman._kare);
+    if (azHareket || once === hedef) { eleman.textContent = tl(hedef); return; }
+    const sure = 700;
+    const bas = performance.now();
+    const adim = (t) => {
+      const p = Math.min(1, (t - bas) / sure);
+      const e = 1 - Math.pow(1 - p, 3);
+      eleman.textContent = tl(Math.round(once + (hedef - once) * e));
+      if (p < 1) eleman._kare = requestAnimationFrame(adim);
+    };
+    eleman._kare = requestAnimationFrame(adim);
+  }
+
+  // ---------- API ----------
+  async function istek(url, secenekler = {}) {
+    const basliklar = { 'Accept': 'application/json' };
+    if (secenekler.body) basliklar['Content-Type'] = 'application/json';
+    let yanit;
+    try {
+      yanit = await fetch(url, { ...secenekler, headers: basliklar });
+    } catch (e) {
+      $('#sunucu-uyari').hidden = false;
+      throw e;
+    }
+    $('#sunucu-uyari').hidden = true;
+    if (yanit.status === 204) return null;
+    const veri = await yanit.json().catch(() => null);
+    if (!yanit.ok) {
+      const hata = new Error((veri && veri.mesaj) || 'İstek başarısız oldu (' + yanit.status + ')');
+      hata.veri = veri;
+      throw hata;
+    }
+    return veri;
+  }
+
+  async function yenile() {
+    const kategori = $('#filtre-kategori').value;
+    const baslangic = $('#filtre-baslangic').value;
+    const bitis = $('#filtre-bitis').value;
+    const tarihFiltresi = Boolean(baslangic && bitis);
+    $('#filtre-ipucu').textContent = (baslangic || bitis) && !tarihFiltresi ? 'Tarih aralığı için iki tarihi de seç.' : '';
+    try {
+      const [hepsi, toplam] = await Promise.all([istek(API), istek(API + '/toplam')]);
+      durum.hepsi = hepsi;
+      let liste;
+      if (tarihFiltresi) {
+        liste = await istek(API + '/tarih-araligi?baslangic=' + baslangic + '&bitis=' + bitis);
+        if (kategori) liste = liste.filter((h) => kucuk(h.kategori) === kucuk(kategori));
+      } else if (kategori) {
+        liste = await istek(API + '?kategori=' + encodeURIComponent(kategori));
+      } else {
+        liste = hepsi;
+      }
+      durum.liste = liste;
+      ozetiCiz(hepsi, toplam.toplam);
+      aylikCiz();
+      kategorileriCiz(hepsi);
+      gidisatCiz(hepsi);
+      takvimiCiz();
+      kategoriSecenekleri(hepsi);
+      tabloyuCiz();
+    } catch (e) {
+      if (e.veri) $('#filtre-ipucu').textContent = e.message;
+    }
+  }
+
+  // ---------- özet ve bütçe ----------
+  const ayToplami = (liste, d) => liste.filter((h) => h.tarih.startsWith(ayAnahtari(d))).reduce((t, h) => t + kurus(h.miktar), 0);
+
+  function kategoriToplamlari(liste) {
+    const m = new Map();
+    for (const h of liste) m.set(h.kategori, (m.get(h.kategori) || 0) + kurus(h.miktar));
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr'));
+  }
+
+  function ozetiCiz(hepsi, toplam) {
+    const g = bugun();
+    const buAy = new Date(g.getFullYear(), g.getMonth(), 1);
+    const gecenAy = new Date(g.getFullYear(), g.getMonth() - 1, 1);
+    const bu = ayToplami(hepsi, buAy);
+    const gecen = ayToplami(hepsi, gecenAy);
+    $('#bu-ay-adi').textContent = ayUzun.format(buAy);
+    sayac($('#bu-ay'), bu);
+    let not;
+    if (gecen === 0) not = bu === 0 ? 'Bu ay henüz harcama yok.' : 'Geçen ay harcama yoktu.';
+    else if (bu === gecen) not = 'Geçen ayla aynı.';
+    else {
+      const oran = Math.round(Math.abs(bu - gecen) / gecen * 100);
+      not = bu > gecen ? '▲ Geçen aydan %' + oran + ' fazla' : '▼ Geçen aydan %' + oran + ' az';
+    }
+    $('#bu-ay-not').textContent = not;
+
+    $('#gecen-ay-etiket').textContent = 'Geçen ay';
+    sayac($('#gecen-ay'), gecen);
+    $('#gecen-ay-not').textContent = ayUzun.format(gecenAy);
+    const gunSayisi = g.getDate();
+    sayac($('#gunluk'), Math.round(bu / gunSayisi));
+    $('#gunluk-not').textContent = gunSayisi + ' günün ortalaması';
+    sayac($('#toplam'), kurus(toplam));
+    $('#toplam-not').textContent = hepsi.length + ' harcama';
+    const kategoriler = kategoriToplamlari(hepsi);
+    if (kategoriler.length) {
+      const [ad, k] = kategoriler[0];
+      $('#en-cok').textContent = ad;
+      $('#en-cok-not').textContent = tl(k) + ', payı %' + Math.round(k / kurus(toplam) * 100);
+    } else {
+      $('#en-cok').textContent = '–';
+      $('#en-cok-not').textContent = 'Henüz harcama yok';
+    }
+    butceyiCiz(bu);
+  }
+
+  function butceyiCiz(bu) {
+    const butce = Number(depoOku(BUTCE_ANAHTARI)) || 0;
+    const kutu = $('#butce');
+    const olcer = $('#olcer');
+    kutu.classList.remove('asildi');
+    if (!butce) {
+      olcer.hidden = true;
+      $('#butce-baslik').textContent = 'Aylık bütçe';
+      $('#butce-dugme').textContent = 'Bütçe belirle';
+      $('#butce-not').textContent = 'Bir bütçe belirlersen bu ay ne kadarını kullandığını burada görürsün.';
+      return;
+    }
+    const oran = bu / butce * 100;
+    olcer.hidden = false;
+    olcer.setAttribute('aria-valuenow', String(Math.round(oran)));
+    olcer.setAttribute('aria-valuetext', '%' + Math.round(oran) + ' kullanıldı');
+    requestAnimationFrame(() => { $('#olcer-dolu').style.width = Math.min(100, oran) + '%'; });
+    $('#butce-baslik').textContent = 'Bütçe ' + tl(butce) + ', %' + Math.round(oran) + ' kullanıldı';
+    $('#butce-dugme').textContent = 'Değiştir';
+    const g = bugun();
+    const kalanGun = new Date(g.getFullYear(), g.getMonth() + 1, 0).getDate() - g.getDate() + 1;
+    if (bu > butce) {
+      kutu.classList.add('asildi');
+      $('#butce-not').textContent = '⚠ Bütçe ' + tl(bu - butce) + ' aşıldı.';
+    } else {
+      const kalan = butce - bu;
+      $('#butce-not').textContent = tl(kalan) + ' kaldı. Ay sonuna kadar günde ' + tl(Math.floor(kalan / kalanGun)) + ' harcayabilirsin.';
+    }
+  }
+
+  // ---------- ay içi gidişat (bu ay kartı) ----------
+  function gidisatCiz(hepsi) {
+    const kap = $('#gidisat');
+    const g = bugun();
+    const yil = g.getFullYear(), ay = g.getMonth();
+    const gunSayisi = new Date(yil, ay + 1, 0).getDate();
+    const bugunNo = g.getDate();
+    const gunluk = new Array(gunSayisi + 1).fill(0);
+    for (const h of hepsi) if (h.tarih.startsWith(ayAnahtari(g))) gunluk[Number(h.tarih.slice(8, 10))] += kurus(h.miktar);
+    const birikimli = [0];
+    for (let d = 1; d <= bugunNo; d++) birikimli.push(birikimli[d - 1] + gunluk[d]);
+    const butce = Number(depoOku(BUTCE_ANAHTARI)) || 0;
+    const genislik = kap.clientWidth || 300;
+    const yukseklik = kap.clientHeight || 92;
+    const ust = 16, alt = 18;
+    const tavan = Math.max(birikimli[bugunNo], butce, 100) * 1.06;
+    const x = (d) => genislik * d / gunSayisi;
+    const y = (k) => ust + (yukseklik - ust - alt) * (1 - k / tavan);
+    const s = svg('svg', { viewBox: '0 0 ' + genislik + ' ' + yukseklik, role: 'img', 'aria-label':
+      'Ay içinde birikimli harcama: 1–' + bugunNo + ' ' + ayUzun.format(g) + ', ' + tl(birikimli[bugunNo]) +
+      (butce ? '. Bütçe temposuna göre bugüne kadar ' + tl(Math.round(butce * bugunNo / gunSayisi)) + ' olmalıydı.' : '') });
+    s.append(svg('line', { class: 'taban', x1: 0, x2: genislik, y1: y(0) + 0.5, y2: y(0) + 0.5 }));
+    if (butce) {
+      s.append(svg('line', { class: 'tempo', x1: x(0), y1: y(0), x2: x(gunSayisi), y2: y(butce) }));
+      const t = svg('text', { class: 'tempo-etiket', x: genislik, y: y(butce) - 6, 'text-anchor': 'end' });
+      t.textContent = 'Bütçe ' + kisaPara.format(butce / 100);
+      s.append(t);
+    }
+    let yol = 'M' + x(0) + ',' + y(0);
+    for (let d = 1; d <= bugunNo; d++) yol += 'L' + x(d) + ',' + y(birikimli[d]);
+    s.append(svg('path', { class: 'dolgu', d: yol + 'L' + x(bugunNo) + ',' + y(0) + 'Z' }));
+    s.append(svg('path', { class: 'cizgi', d: yol }));
+    const imlec = svg('line', { class: 'imlec', y1: ust - 6, y2: y(0), visibility: 'hidden' });
+    const nokta = svg('circle', { class: 'nokta', r: 4.5, cx: x(bugunNo), cy: y(birikimli[bugunNo]) });
+    s.append(imlec, nokta);
+    const ayKisaAd = ayKisa.format(g);
+    const bas = svg('text', { x: 0, y: yukseklik - 3 }); bas.textContent = '1 ' + ayKisaAd;
+    const son = svg('text', { x: genislik, y: yukseklik - 3, 'text-anchor': 'end' }); son.textContent = gunSayisi + ' ' + ayKisaAd;
+    s.append(bas, son);
+    const goster = (o) => {
+      const r = s.getBoundingClientRect();
+      const d = Math.max(1, Math.min(bugunNo, Math.round((o.clientX - r.left) / r.width * gunSayisi)));
+      imlec.setAttribute('x1', x(d)); imlec.setAttribute('x2', x(d)); imlec.setAttribute('visibility', 'visible');
+      nokta.setAttribute('cx', x(d)); nokta.setAttribute('cy', y(birikimli[d]));
+      const satirlar = ['1–' + d + ' ' + ayUzun.format(g)];
+      if (butce) satirlar.push('Bütçe temposu: ' + tl(Math.round(butce * d / gunSayisi)));
+      ipucuGoster(nokta, tl(birikimli[d]), satirlar);
+    };
+    s.addEventListener('pointermove', goster);
+    s.addEventListener('pointerleave', () => {
+      imlec.setAttribute('visibility', 'hidden');
+      nokta.setAttribute('cx', x(bugunNo)); nokta.setAttribute('cy', y(birikimli[bugunNo]));
+      ipucuGizle();
+    });
+    kap.replaceChildren(s);
+  }
+
+  // ---------- aylık grafik ----------
+  function guzelUst(deger) {
+    if (deger <= 0) return 1000;
+    const us = Math.pow(10, Math.floor(Math.log10(deger)));
+    for (const c of [1, 2, 2.5, 4, 5, 6, 8, 10]) if (c * us >= deger) return c * us;
+    return 10 * us;
+  }
+
+  function aylikCiz() {
+    const kap = $('#aylik');
+    const hepsi = durum.hepsi;
+    const g = bugun();
+    const aylar = [];
+    for (let i = durum.aySayisi - 1; i >= 0; i--) {
+      const d = new Date(g.getFullYear(), g.getMonth() - i, 1);
+      aylar.push({ tarih: d, kurus: ayToplami(hepsi, d) });
+    }
+    $('#aylik-tablo tbody').replaceChildren(...aylar.map((a) => {
+      const tr = el('tr');
+      tr.append(el('td', '', ayUzun.format(a.tarih)), el('td', '', tl(a.kurus)));
+      return tr;
+    }));
+
+    const genislik = kap.clientWidth || 600;
+    const yukseklik = kap.clientHeight || 240;
+    const sol = 58, alt = 28, ust = 24, sag = 4;
+    const cizimG = genislik - sol - sag;
+    const cizimY = yukseklik - alt - ust;
+    const enBuyuk = Math.max(...aylar.map((a) => a.kurus)) / 100;
+    const tavan = guzelUst(enBuyuk);
+    const bant = cizimG / aylar.length;
+    const cubukG = Math.min(26, bant * 0.5);
+    const eksenBicim = tavan >= 10000 ? sikiPara : kisaPara;
+    const etiketAdim = bant < 38 ? 2 : 1;
+    const secili = seciliAy();
+    const simdi = ayAnahtari(g);
+
+    const s = svg('svg', { viewBox: '0 0 ' + genislik + ' ' + yukseklik, role: 'group', 'aria-label': 'Aylık harcama grafiği' });
+    for (let i = 0; i <= 4; i++) {
+      const deger = tavan / 4 * i;
+      const yy = Math.round(ust + cizimY - cizimY * deger / tavan) + 0.5;
+      s.append(svg('line', { x1: sol, x2: genislik - sag, y1: yy, y2: yy, class: i === 0 ? 'eksen' : 'izgara' }));
+      const t = svg('text', { x: sol - 8, y: yy + 4, 'text-anchor': 'end' });
+      t.textContent = eksenBicim.format(deger);
+      s.append(t);
+    }
+    aylar.forEach((a, i) => {
+      const anahtar = ayAnahtari(a.tarih);
+      const grup = svg('g', { class: 'ay' + (anahtar === secili ? ' secili' : ''), tabindex: '0', role: 'button',
+        'aria-label': ayUzun.format(a.tarih) + ': ' + tl(a.kurus) + '. Tabloyu bu aya göre süz.' });
+      const x0 = sol + bant * i;
+      grup.append(svg('rect', { class: 'hedef', x: x0 + 2, y: ust - 16, width: bant - 4, height: cizimY + 16, rx: 8 }));
+      const deger = a.kurus / 100;
+      if (deger > 0) {
+        const h = Math.max(2, cizimY * deger / tavan);
+        const xc = x0 + (bant - cubukG) / 2;
+        const yt = ust + cizimY - h;
+        const r = Math.min(5, h / 2, cubukG / 2);
+        const d = 'M' + xc + ',' + (ust + cizimY) + 'V' + (yt + r) + 'Q' + xc + ',' + yt + ' ' + (xc + r) + ',' + yt +
+          'H' + (xc + cubukG - r) + 'Q' + (xc + cubukG) + ',' + yt + ' ' + (xc + cubukG) + ',' + (yt + r) + 'V' + (ust + cizimY) + 'Z';
+        const yol = svg('path', { d, class: 'cubuk' + (anahtar === simdi ? ' simdi' : '') });
+        yol.style.animationDelay = (i * 45) + 'ms';
+        grup.append(yol);
+        if (anahtar === simdi) {
+          const t = svg('text', { x: x0 + bant / 2, y: yt - 7, 'text-anchor': 'middle', class: 'deger' });
+          t.textContent = kisaPara.format(deger);
+          grup.append(t);
+        }
+      }
+      if ((aylar.length - 1 - i) % etiketAdim === 0) {
+        const t = svg('text', { x: x0 + bant / 2, y: yukseklik - 8, 'text-anchor': 'middle' });
+        t.textContent = ayKisa.format(a.tarih) + (a.tarih.getMonth() === 0 ? ' ' + String(a.tarih.getFullYear()).slice(2) : '');
+        grup.append(t);
+      }
+      const goster = () => ipucuGoster(grup, tl(a.kurus), ayUzun.format(a.tarih));
+      grup.addEventListener('pointerenter', goster);
+      grup.addEventListener('focus', goster);
+      grup.addEventListener('pointerleave', ipucuGizle);
+      grup.addEventListener('blur', ipucuGizle);
+      grup.addEventListener('click', () => ayaGoreSuz(a.tarih));
+      grup.addEventListener('keydown', (o) => { if (o.key === 'Enter' || o.key === ' ') { o.preventDefault(); ayaGoreSuz(a.tarih); } });
+      s.append(grup);
+    });
+    kap.classList.toggle('canli', durum.grafikCanli && enBuyuk > 0);
+    if (enBuyuk > 0) durum.grafikCanli = false;
+    kap.replaceChildren(s);
+    if (enBuyuk === 0) kap.append(el('div', 'bos-grafik', 'İlk harcamanı eklediğinde grafik dolacak.'));
+  }
+
+  function seciliAy() {
+    const b = $('#filtre-baslangic').value, s = $('#filtre-bitis').value;
+    if (!b || !s || !b.endsWith('-01') || b.slice(0, 7) !== s.slice(0, 7)) return null;
+    const [y, a] = b.split('-').map(Number);
+    return s === ayinSonGunu(y, a - 1) ? b.slice(0, 7) : null;
+  }
+
+  function ayaGoreSuz(d) {
+    const anahtar = ayAnahtari(d);
+    if (seciliAy() === anahtar) {
+      $('#filtre-baslangic').value = '';
+      $('#filtre-bitis').value = '';
+    } else {
+      $('#filtre-baslangic').value = anahtar + '-01';
+      $('#filtre-bitis').value = ayinSonGunu(d.getFullYear(), d.getMonth());
+      durum.takvimAy = new Date(d.getFullYear(), d.getMonth(), 1); // takvim de o aya geçsin
+    }
+    ipucuGizle();
+    filtreDegisti();
+  }
+
+  for (const b of document.querySelectorAll('.secici button')) {
+    b.addEventListener('click', () => {
+      durum.aySayisi = Number(b.dataset.ay);
+      for (const d of document.querySelectorAll('.secici button')) d.setAttribute('aria-pressed', String(d === b));
+      durum.grafikCanli = true;
+      aylikCiz();
+    });
+  }
+
+  function ipucuGoster(hedef, ust, alt) {
+    const k = $('#ipucu');
+    k.replaceChildren(el('strong', '', ust), ...[].concat(alt).map((satir) => el('div', '', satir)));
+    k.hidden = false;
+    const r = hedef.getBoundingClientRect();
+    const kr = k.getBoundingClientRect();
+    k.style.left = Math.min(window.innerWidth - kr.width - 8, Math.max(8, r.left + r.width / 2 - kr.width / 2)) + 'px';
+    const yukari = r.top - kr.height - 10;
+    k.style.top = (yukari > 8 ? yukari : r.bottom + 10) + 'px';
+  }
+  function ipucuGizle() { $('#ipucu').hidden = true; }
+
+  // ---------- kategoriler ----------
+  function kategorileriCiz(hepsi) {
+    const ol = $('#kategoriler');
+    const toplamlar = kategoriToplamlari(hepsi);
+    if (!toplamlar.length) {
+      ol.replaceChildren(el('li', 'bos-liste', 'Harcama ekledikçe kategoriler burada listelenecek.'));
+      return;
+    }
+    const genel = toplamlar.reduce((t, [, k]) => t + k, 0);
+    let gosterilecek = toplamlar;
+    if (toplamlar.length > 6) {
+      const kalan = toplamlar.slice(5).reduce((t, [, k]) => t + k, 0);
+      gosterilecek = [...toplamlar.slice(0, 5), [null, kalan, toplamlar.length - 5]];
+    }
+    const enBuyuk = Math.max(...gosterilecek.map(([, k]) => k));
+    const secili = $('#filtre-kategori').value;
+    const doluCubuklar = [];
+    ol.replaceChildren(...gosterilecek.map(([ad, k, adet]) => {
+      const li = el('li');
+      const satir = el(ad === null ? 'div' : 'button', 'kat' + (ad === null ? ' diger' : '') + (ad !== null && ad === secili ? ' secili' : ''));
+      const yuzde = Math.round(k / genel * 100);
+      satir.append(el('span', 'ad', ad === null ? 'Diğer (' + adet + ' kategori)' : ad), el('span', 'miktar', tl(k)), el('span', 'yuzde', '%' + yuzde));
+      const iz = el('span', 'iz');
+      const dolu = el('i');
+      const hedef = (k / enBuyuk * 100) + '%';
+      if (durum.kategoriCanli && !azHareket) doluCubuklar.push([dolu, hedef]); else dolu.style.width = hedef;
+      iz.append(dolu);
+      satir.append(iz);
+      if (ad !== null) {
+        satir.type = 'button';
+        satir.setAttribute('aria-pressed', String(ad === secili));
+        satir.setAttribute('aria-label', ad + ': ' + tl(k) + ', toplamın yüzde ' + yuzde + '. Tabloyu bu kategoriye göre süz.');
+        satir.addEventListener('click', () => {
+          $('#filtre-kategori').value = ad === secili ? '' : ad;
+          filtreDegisti();
+        });
+      }
+      li.append(satir);
+      return li;
+    }));
+    if (doluCubuklar.length) {
+      requestAnimationFrame(() => requestAnimationFrame(() => { for (const [d, w] of doluCubuklar) d.style.width = w; }));
+      durum.kategoriCanli = false;
+    }
+  }
+
+  function kategoriSecenekleri(hepsi) {
+    const adlar = [...new Set(hepsi.map((h) => h.kategori))].sort((a, b) => a.localeCompare(b, 'tr'));
+    const secim = $('#filtre-kategori');
+    const secili = secim.value;
+    secim.replaceChildren(new Option('Tümü', ''), ...adlar.map((ad) => new Option(ad, ad)));
+    secim.value = adlar.includes(secili) ? secili : '';
+    $('#kategori-onerileri').replaceChildren(...adlar.map((ad) => new Option(ad)));
+  }
+
+  // ---------- harcama takvimi (aylık) ----------
+  const HAFTA_GUNLERI = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const haftaIcinde = (d) => (d.getDay() + 6) % 7; // pazartesi = 0
+
+  function enEskiAy() {
+    const g = bugun();
+    let en = new Date(g.getFullYear(), g.getMonth(), 1);
+    for (const h of durum.hepsi) {
+      const d = isoTarih(h.tarih);
+      const a = new Date(d.getFullYear(), d.getMonth(), 1);
+      if (a < en) en = a;
+    }
+    return en;
+  }
+
+  function takvimiCiz() {
+    const g = bugun();
+    const buAy = new Date(g.getFullYear(), g.getMonth(), 1);
+    const enEski = enEskiAy();
+    if (!durum.takvimAy || durum.takvimAy > buAy) durum.takvimAy = buAy;
+    if (durum.takvimAy < enEski) durum.takvimAy = enEski;
+    const ay = durum.takvimAy;
+    const yil = ay.getFullYear(), ayNo = ay.getMonth();
+    const anahtar = ayAnahtari(ay);
+    const gunSayisi = new Date(yil, ayNo + 1, 0).getDate();
+    const buAyMi = ay.getTime() === buAy.getTime();
+    const gecenGun = buAyMi ? g.getDate() : gunSayisi;
+
+    $('#takvim-ay').textContent = ayUzun.format(ay);
+    $('#takvim-onceki').disabled = ay <= enEski;
+    $('#takvim-sonraki').disabled = buAyMi;
+    $('#takvim-bugun').hidden = buAyMi;
+
+    const gunluk = new Map();
+    for (const h of durum.hepsi) {
+      if (!h.tarih.startsWith(anahtar)) continue;
+      const no = Number(h.tarih.slice(8, 10));
+      const v = gunluk.get(no) || { kurus: 0, kalemler: [] };
+      v.kurus += kurus(h.miktar);
+      v.kalemler.push(h);
+      gunluk.set(no, v);
+    }
+    const enBuyuk = Math.max(0, ...[...gunluk.values()].map((v) => v.kurus));
+
+    const kap = $('#takvim');
+    const darTakvim = kap.clientWidth > 0 && kap.clientWidth < 520;
+    const odakta = kap.contains(document.activeElement) ? document.activeElement.dataset.tarih : null;
+    const hedefOdak = durum.takvimOdak || odakta;
+    const aktif = (hedefOdak && hedefOdak.startsWith(anahtar)) ? hedefOdak
+      : (durum.seciliGun && durum.seciliGun.startsWith(anahtar)) ? durum.seciliGun
+      : buAyMi ? isoYerel(g) : anahtar + '-01';
+    const hucreler = [];
+    for (let i = 0; i < haftaIcinde(ay); i++) hucreler.push(el('span', 'gun-bos'));
+    for (let no = 1; no <= gunSayisi; no++) {
+      const iso = anahtar + '-' + ikiHane(no);
+      const tarih = new Date(yil, ayNo, no);
+      const v = gunluk.get(no);
+      const gelecek = tarih > g;
+      const b = el('button', 'gun' + (iso === isoYerel(g) ? ' bugun' : '') + (iso === durum.seciliGun ? ' secili' : ''));
+      b.type = 'button';
+      b.dataset.tarih = iso;
+      b.disabled = gelecek;
+      b.tabIndex = iso === aktif && !gelecek ? 0 : -1;
+      b.append(el('span', 'no', String(no)));
+      if (v) {
+        // dar ekranda (telefon) binlik tutarlar kısaltılır: ₺3,6 B
+        const kisa = v.kurus >= 10000000 || (darTakvim && v.kurus >= 100000);
+        b.append(el('span', 'tutar', (kisa ? sikiPara : kisaPara).format(v.kurus / 100)));
+        const cubuk = el('span', 'cubuk');
+        const dolu = el('i');
+        dolu.style.width = (v.kurus / enBuyuk * 100) + '%';
+        cubuk.append(dolu);
+        b.append(cubuk);
+      }
+      b.setAttribute('aria-label', gunUzun.format(tarih) + ': ' +
+        (v ? tl(v.kurus) + ', ' + v.kalemler.length + ' harcama' : gelecek ? 'henüz gelmedi' : 'harcama yok'));
+      if (!gelecek) {
+        const goster = () => {
+          const satirlar = [gunUzun.format(tarih)];
+          if (v) {
+            const sirali = [...v.kalemler].sort((a, c) => kurus(c.miktar) - kurus(a.miktar));
+            for (const h of sirali.slice(0, 3)) satirlar.push(h.baslik + ': ' + para.format(h.miktar));
+            if (sirali.length > 3) satirlar.push('+' + (sirali.length - 3) + ' harcama daha');
+          }
+          ipucuGoster(b, v ? tl(v.kurus) : 'Harcama yok', satirlar);
+        };
+        b.addEventListener('pointerenter', goster);
+        b.addEventListener('focus', goster);
+        b.addEventListener('pointerleave', ipucuGizle);
+        b.addEventListener('blur', ipucuGizle);
+        b.addEventListener('click', () => gunuSuz(iso));
+      }
+      hucreler.push(b);
+    }
+    kap.replaceChildren(...hucreler);
+    if (!kap.querySelector('.gun[tabindex="0"]')) {
+      const ilk = kap.querySelector('.gun:not(:disabled)');
+      if (ilk) ilk.tabIndex = 0;
+    }
+    if (hedefOdak) {
+      const f = kap.querySelector('.gun[data-tarih="' + hedefOdak + '"]');
+      if (f && !f.disabled) f.focus({ preventScroll: true });
+    }
+    durum.takvimOdak = null;
+
+    // haftanın günleri (gösterilen ay)
+    const hafta = new Array(7).fill(0);
+    for (const [no, v] of gunluk) hafta[haftaIcinde(new Date(yil, ayNo, no))] += v.kurus;
+    const haftaEnBuyuk = Math.max(...hafta);
+    $('#hafta-gunleri').replaceChildren(...hafta.map((k, i) => {
+      const li = el('li');
+      const iz = el('span', 'iz');
+      const dolu = el('i');
+      dolu.style.width = (haftaEnBuyuk ? k / haftaEnBuyuk * 100 : 0) + '%';
+      iz.append(dolu);
+      li.append(el('span', 'ad', HAFTA_GUNLERI[i]), iz, el('span', 'deger', tl(k)));
+      li.setAttribute('aria-label', HAFTA_GUNLERI[i] + ': ' + tl(k));
+      return li;
+    }));
+
+    // ayın özeti
+    $('#takvim-gun-sayisi').textContent = gunluk.size + ' / ' + gecenGun;
+    $('#takvim-bos-gun').textContent = (gecenGun - gunluk.size) + ' gün';
+    if (gunluk.size) {
+      const [no, v] = [...gunluk.entries()].reduce((a, c) => (c[1].kurus > a[1].kurus ? c : a));
+      $('#takvim-en-yogun').textContent = gunOrta.format(new Date(yil, ayNo, no)) + ', ' + tl(v.kurus);
+    } else {
+      $('#takvim-en-yogun').textContent = '–';
+    }
+  }
+
+  function takvimAyiDegistir(fark) {
+    const a = durum.takvimAy;
+    durum.takvimAy = new Date(a.getFullYear(), a.getMonth() + fark, 1);
+    takvimiCiz();
+  }
+  $('#takvim-onceki').addEventListener('click', () => takvimAyiDegistir(-1));
+  $('#takvim-sonraki').addEventListener('click', () => takvimAyiDegistir(1));
+  $('#takvim-bugun').addEventListener('click', () => { durum.takvimAy = null; takvimiCiz(); });
+
+  // klavye: sol/sağ bir gün, yukarı/aşağı bir hafta; ay sınırında takvim o aya geçer
+  $('#takvim').addEventListener('keydown', (o) => {
+    const adim = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[o.key];
+    const hedef = o.target.closest('.gun');
+    if (!adim || !hedef) return;
+    o.preventDefault();
+    const d = isoTarih(hedef.dataset.tarih);
+    d.setDate(d.getDate() + adim);
+    const ay = new Date(d.getFullYear(), d.getMonth(), 1);
+    if (d > bugun() || ay < enEskiAy()) return;
+    const iso = isoYerel(d);
+    if (ayAnahtari(ay) !== ayAnahtari(durum.takvimAy)) {
+      durum.takvimAy = ay;
+      durum.takvimOdak = iso;
+      takvimiCiz();
+      return;
+    }
+    const yeni = $('#takvim').querySelector('.gun[data-tarih="' + iso + '"]');
+    hedef.tabIndex = -1;
+    yeni.tabIndex = 0;
+    yeni.focus();
+  });
+
+  function gunuSuz(iso) {
+    if (durum.seciliGun === iso && $('#filtre-baslangic').value === iso && $('#filtre-bitis').value === iso) {
+      durum.seciliGun = null;
+      $('#filtre-baslangic').value = '';
+      $('#filtre-bitis').value = '';
+    } else {
+      durum.seciliGun = iso;
+      $('#filtre-baslangic').value = iso;
+      $('#filtre-bitis').value = iso;
+    }
+    ipucuGizle();
+    filtreDegisti();
+  }
+
+  // ---------- tablo ----------
+  function gorunenler() {
+    const aranan = kucuk($('#ara').value.trim());
+    let liste = durum.liste;
+    if (aranan) liste = liste.filter((h) => kucuk(h.baslik).includes(aranan) || kucuk(h.kategori).includes(aranan));
+    const { alan, yon } = durum.siralama;
+    return [...liste].sort((a, b) => {
+      const fark = alan === 'miktar' ? kurus(a.miktar) - kurus(b.miktar) : a.tarih.localeCompare(b.tarih);
+      return (fark || a.id - b.id) * yon;
+    });
+  }
+
+  function etiketleriCiz() {
+    const kap = $('#etiketler');
+    const etiketler = [];
+    const ekle = (metin, kaldir) => {
+      const b = el('button', 'filtre-etiketi');
+      b.type = 'button';
+      b.append(document.createTextNode(metin));
+      const x = el('span', '', '✕');
+      x.setAttribute('aria-hidden', 'true');
+      b.append(x);
+      b.setAttribute('aria-label', metin + ' filtresini kaldır');
+      b.addEventListener('click', kaldir);
+      etiketler.push(b);
+    };
+    const b = $('#filtre-baslangic').value, s = $('#filtre-bitis').value;
+    if (b && s) ekle(b === s ? tarihYaz(b) : tarihYaz(b) + ' – ' + tarihYaz(s), () => {
+      $('#filtre-baslangic').value = ''; $('#filtre-bitis').value = ''; durum.seciliGun = null; filtreDegisti();
+    });
+    if ($('#filtre-kategori').value) ekle($('#filtre-kategori').value, () => { $('#filtre-kategori').value = ''; filtreDegisti(); });
+    const ara = $('#ara').value.trim();
+    if (ara) ekle('"' + ara + '"', () => { $('#ara').value = ''; durum.sinir = 10; tabloyuCiz(); });
+    if (etiketler.length > 1) {
+      const hepsi = el('button', 'metin-dugme', 'Tümünü temizle');
+      hepsi.type = 'button';
+      hepsi.id = 'filtre-temizle';
+      hepsi.addEventListener('click', filtreleriTemizle);
+      etiketler.push(hepsi);
+    }
+    kap.replaceChildren(...(etiketler.length ? etiketler : [el('span', 'yok', 'Filtre yok, tüm harcamalar gösteriliyor.')]));
+  }
+
+  function tabloyuCiz() {
+    const liste = gorunenler();
+    const filtreli = Boolean($('#filtre-kategori').value || ($('#filtre-baslangic').value && $('#filtre-bitis').value) || $('#ara').value.trim());
+    etiketleriCiz();
+    $('#satirlar').replaceChildren(...liste.slice(0, durum.sinir).map(satirCiz));
+    const kalan = liste.length - durum.sinir;
+    $('#daha-fazla').hidden = kalan <= 0;
+    $('#daha-fazla-dugme').textContent = 'Daha fazla göster (' + kalan + ' harcama daha)';
+    const toplamK = liste.reduce((t, h) => t + kurus(h.miktar), 0);
+    $('#alt-sayi').textContent = liste.length + ' harcama' + (filtreli ? ' (filtrelenmiş)' : '');
+    $('#alt-toplam').textContent = tl(toplamK);
+    $('#tablo-alt').hidden = liste.length === 0;
+    $('#tablo-not').textContent = filtreli ? liste.length + ' / ' + durum.hepsi.length + ' harcama gösteriliyor' : durum.hepsi.length + ' harcama';
+    $('#csv-dugme').disabled = liste.length === 0;
+    $('#bos').hidden = liste.length > 0;
+    $('#bos-metin').textContent = durum.hepsi.length === 0 ? 'Henüz harcama yok.' : 'Bu filtreye uyan harcama yok.';
+    $('#bos-dugme').hidden = durum.hepsi.length !== 0;
+    for (const th of [$('#th-tarih'), $('#th-tutar')]) th.removeAttribute('aria-sort');
+    const th = durum.siralama.alan === 'miktar' ? $('#th-tutar') : $('#th-tarih');
+    th.setAttribute('aria-sort', durum.siralama.yon === 1 ? 'ascending' : 'descending');
+    th.querySelector('.ok').textContent = durum.siralama.yon === 1 ? '▲' : '▼';
+    durum.yeniId = null;
+  }
+
+  function satirCiz(h) {
+    const tr = el('tr');
+    if (h.id === durum.yeniId) tr.classList.add('yeni');
+    const kat = el('td', 'kategori');
+    kat.append(el('span', 'kat-etiketi', h.kategori));
+    const islemler = el('td', 'islemler');
+    if (h.id === durum.silinecekId) {
+      const evet = el('button', 'metin-dugme sil', 'Evet, sil');
+      const hayir = el('button', 'metin-dugme', 'Hayır');
+      evet.type = hayir.type = 'button';
+      evet.addEventListener('click', () => sil(h));
+      hayir.addEventListener('click', () => { durum.silinecekId = null; tabloyuCiz(); });
+      islemler.append(el('span', 'soru', 'Silinsin mi?'), evet, hayir);
+    } else {
+      const duzenle = el('button', 'metin-dugme', 'Düzenle');
+      const silD = el('button', 'metin-dugme sil', 'Sil');
+      duzenle.type = silD.type = 'button';
+      duzenle.setAttribute('aria-label', h.baslik + ' harcamasını düzenle');
+      silD.setAttribute('aria-label', h.baslik + ' harcamasını sil');
+      duzenle.addEventListener('click', () => formuAc(h));
+      silD.addEventListener('click', () => { durum.silinecekId = h.id; tabloyuCiz(); });
+      islemler.append(duzenle, silD);
+    }
+    tr.append(el('td', 'tarih', tarihYaz(h.tarih)), el('td', 'baslik', h.baslik), kat, el('td', 'sayi tutar', para.format(h.miktar)), islemler);
+    return tr;
+  }
+
+  async function sil(h) {
+    try {
+      await istek(API + '/' + h.id, { method: 'DELETE' });
+      durum.silinecekId = null;
+      const kopya = { baslik: h.baslik, miktar: h.miktar, kategori: h.kategori, tarih: h.tarih };
+      bildir('Harcama silindi.', {
+        etiket: 'Geri al',
+        fn: async () => {
+          try {
+            const geri = await istek(API, { method: 'POST', body: JSON.stringify(kopya) });
+            durum.yeniId = geri.id;
+            bildir('Harcama geri alındı.');
+            await yenile();
+          } catch (e) { bildir(e.message); }
+        },
+      });
+      await yenile();
+    } catch (e) {
+      bildir(e.message);
+    }
+  }
+
+  for (const b of document.querySelectorAll('th button[data-sirala]')) {
+    b.addEventListener('click', () => {
+      const alan = b.dataset.sirala;
+      durum.siralama = durum.siralama.alan === alan ? { alan, yon: -durum.siralama.yon } : { alan, yon: -1 };
+      tabloyuCiz();
+    });
+  }
+
+  // ---------- CSV ----------
+  function csvIndir() {
+    const liste = gorunenler();
+    const guvenli = (s) => (/^[=+\-@]/.test(s) ? "'" + s : s); // Excel formül olarak çalıştırmasın
+    const hucre = (s) => (/[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+    const satirlar = [['Tarih', 'Başlık', 'Kategori', 'Tutar (TL)']].concat(liste.map((h) => [
+      tarihYaz(h.tarih), guvenli(h.baslik), guvenli(h.kategori), (kurus(h.miktar) / 100).toFixed(2).replace('.', ','),
+    ]));
+    const metin = '﻿' + satirlar.map((s) => s.map(hucre).join(';')).join('\r\n') + '\r\n';
+    const adres = URL.createObjectURL(new Blob([metin], { type: 'text/csv;charset=utf-8' }));
+    const a = el('a');
+    a.href = adres;
+    a.download = 'gider-takip-' + isoYerel(bugun()) + '.csv';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(adres), 2000);
+    bildir(liste.length + ' harcama CSV olarak indirildi.');
+  }
+  $('#csv-dugme').addEventListener('click', csvIndir);
+
+  // ---------- harcama formu ----------
+  const pencere = $('#form-pencere');
+  function hatalariTemizle() {
+    for (const ad of alanlar) { $('#hata-' + ad).textContent = ''; $('#' + ad).removeAttribute('aria-invalid'); }
+    $('#form-hata').textContent = '';
+  }
+  function onerileriCiz() {
+    const secili = kucuk($('#kategori').value.trim());
+    const enCok = kategoriToplamlari(durum.hepsi).slice(0, 5).map(([ad]) => ad);
+    $('#oneriler').replaceChildren(...enCok.map((ad) => {
+      const b = el('button', '', ad);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(kucuk(ad) === secili));
+      b.addEventListener('click', () => { $('#kategori').value = ad; onerileriCiz(); $('#kategori').focus(); });
+      return b;
+    }));
+  }
+  $('#kategori').addEventListener('input', onerileriCiz);
+
+  function formuAc(h) {
+    durum.duzenlenenId = h ? h.id : null;
+    durum.silinecekId = null;
+    bildirimiKapat();
+    hatalariTemizle();
+    $('#baslik').value = h ? h.baslik : '';
+    $('#miktar').value = h ? Number(h.miktar).toFixed(2) : '';
+    $('#kategori').value = h ? h.kategori : '';
+    $('#tarih').value = h ? h.tarih : isoYerel(bugun());
+    $('#tarih').max = isoYerel(bugun());
+    $('#form-baslik').textContent = h ? 'Harcamayı düzenle' : 'Harcama ekle';
+    $('#kaydet').textContent = h ? 'Değişiklikleri kaydet' : 'Harcamayı ekle';
+    onerileriCiz();
+    pencere.showModal();
+    $('#baslik').focus();
+  }
+  pencere.addEventListener('close', () => { durum.duzenlenenId = null; });
+  pencere.addEventListener('click', (o) => { if (o.target === pencere) pencere.close(); });
+  $('#vazgec').addEventListener('click', () => pencere.close());
+  $('#yeni-dugme').addEventListener('click', () => formuAc(null));
+  $('#bos-dugme').addEventListener('click', () => formuAc(null));
+
+  $('#form').addEventListener('submit', async (o) => {
+    o.preventDefault();
+    hatalariTemizle();
+    const miktar = $('#miktar').value;
+    const govde = { baslik: $('#baslik').value, miktar: miktar === '' ? null : Number(miktar), kategori: $('#kategori').value, tarih: $('#tarih').value || null };
+    const duzenleme = durum.duzenlenenId !== null;
+    try {
+      const kayit = duzenleme
+        ? await istek(API + '/' + durum.duzenlenenId, { method: 'PUT', body: JSON.stringify(govde) })
+        : await istek(API, { method: 'POST', body: JSON.stringify(govde) });
+      pencere.close();
+      bildir(duzenleme ? 'Değişiklikler kaydedildi.' : 'Harcama eklendi.');
+      durum.yeniId = kayit.id;
+      await yenile();
+    } catch (e) {
+      if (!e.veri) { $('#form-hata').textContent = 'Sunucuya ulaşılamadı.'; return; }
+      const hatalar = e.veri.hatalar || {};
+      for (const [ad, mesaj] of Object.entries(hatalar)) {
+        if (!alanlar.includes(ad)) continue;
+        $('#hata-' + ad).textContent = mesaj;
+        $('#' + ad).setAttribute('aria-invalid', 'true');
+      }
+      $('#form-hata').textContent = e.message;
+      const ilk = alanlar.find((ad) => hatalar[ad]);
+      if (ilk) $('#' + ilk).focus();
+    }
+  });
+
+  // ---------- bütçe penceresi ----------
+  const butcePencere = $('#butce-pencere');
+  $('#butce-dugme').addEventListener('click', () => {
+    const butce = Number(depoOku(BUTCE_ANAHTARI)) || 0;
+    $('#butce-tutar').value = butce ? (butce / 100).toFixed(2) : '';
+    $('#butce-hata').textContent = '';
+    $('#butce-kaldir').hidden = !butce;
+    bildirimiKapat();
+    butcePencere.showModal();
+    $('#butce-tutar').focus();
+  });
+  $('#butce-vazgec').addEventListener('click', () => butcePencere.close());
+  butcePencere.addEventListener('click', (o) => { if (o.target === butcePencere) butcePencere.close(); });
+  $('#butce-form').addEventListener('submit', (o) => {
+    o.preventDefault();
+    const deger = Number($('#butce-tutar').value);
+    if (!$('#butce-tutar').value || !(deger > 0)) { $('#butce-hata').textContent = 'Bütçe sıfırdan büyük olmalı.'; $('#butce-tutar').focus(); return; }
+    depoYaz(BUTCE_ANAHTARI, String(kurus(deger)));
+    butcePencere.close();
+    bildir('Bütçe kaydedildi.');
+    butceyiCiz(ayToplami(durum.hepsi, bugun()));
+    gidisatCiz(durum.hepsi);
+  });
+  $('#butce-kaldir').addEventListener('click', () => {
+    depoYaz(BUTCE_ANAHTARI, null);
+    butcePencere.close();
+    bildir('Bütçe kaldırıldı.');
+    butceyiCiz(ayToplami(durum.hepsi, bugun()));
+    gidisatCiz(durum.hepsi);
+  });
+
+  // ---------- kısayollar ----------
+  const kisayolPencere = $('#kisayol-pencere');
+  $('#kisayol-kapat').addEventListener('click', () => kisayolPencere.close());
+  kisayolPencere.addEventListener('click', (o) => { if (o.target === kisayolPencere) kisayolPencere.close(); });
+  document.addEventListener('keydown', (o) => {
+    if (o.ctrlKey || o.metaKey || o.altKey || document.querySelector('dialog[open]') || yaziyorMu(o.target)) return;
+    if (o.key === 'n' || o.key === 'N') { o.preventDefault(); formuAc(null); }
+    else if (o.key === '/') { o.preventDefault(); $('#ara').focus(); }
+    else if (o.key === '?') { o.preventDefault(); kisayolPencere.showModal(); }
+  });
+
+  // ---------- filtreler ----------
+  function filtreDegisti() { durum.sinir = 10; yenile(); }
+  function filtreleriTemizle() {
+    $('#ara').value = '';
+    $('#filtre-kategori').value = '';
+    $('#filtre-baslangic').value = '';
+    $('#filtre-bitis').value = '';
+    durum.seciliGun = null;
+    filtreDegisti();
+  }
+  $('#filtre-kategori').addEventListener('change', filtreDegisti);
+  $('#filtre-baslangic').addEventListener('change', () => { durum.seciliGun = null; filtreDegisti(); });
+  $('#filtre-bitis').addEventListener('change', () => { durum.seciliGun = null; filtreDegisti(); });
+  $('#ara').addEventListener('input', () => { durum.sinir = 10; tabloyuCiz(); });
+  $('#daha-fazla-dugme').addEventListener('click', () => { durum.sinir += 10; tabloyuCiz(); });
+
+  new ResizeObserver(() => { if (durum.hepsi.length || $('#aylik').childElementCount) aylikCiz(); }).observe($('#aylik'));
+  new ResizeObserver(() => { if ($('#gidisat').childElementCount) gidisatCiz(durum.hepsi); }).observe($('#gidisat'));
+  yenile();
+</script>
+</body>
+</html>

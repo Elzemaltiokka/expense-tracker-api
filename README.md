@@ -2,12 +2,18 @@
 
 Harcamaları başlık, tutar, kategori ve tarih bilgileriyle kaydeden, listeleyen, güncelleyen ve silen bir REST API. Spring Boot ile geliştirdiğim ilk backend projesi.
 
+API'yi kullanan bir web arayüzü (`http://localhost:8080`) ve endpointleri tarayıcıdan denemek için Swagger sayfası (`http://localhost:8080/swagger-ui.html`) da var.
+
+![Web arayüzü](docs/ekran-goruntusu.png)
+
 ## Kullanılan Teknolojiler
 
 - Java 21
 - Spring Boot 4.1 (Web MVC, Data JPA, Validation)
 - MySQL 8
 - Lombok, Maven
+- springdoc-openapi (Swagger arayüzü)
+- HTML, CSS, JavaScript (web arayüzü, ek kütüphane yok)
 - JUnit 5, Mockito, H2 (testler için)
 
 ## Özellikler
@@ -19,6 +25,11 @@ Harcamaları başlık, tutar, kategori ve tarih bilgileriyle kaydeden, listeleye
 - Gelen verinin doğrulanması: boş alan, sıfır/negatif tutar, gelecek tarih ya da 1900-01-01'den eski tarih, en fazla 2 ondalık basamaklı tutar, başlık (100) ve kategori (50) için karakter sınırı
 - Anlaşılır hata yanıtları (400, 404, 405, 406, 415, 500) ve hangi alanın hatalı olduğu bilgisi; eksik parametre, yanlış formatta tarih/id, desteklenmeyen metot, JSON olmayan gövde, olmayan bir adres ya da beklenmeyen bir hata (ör. veritabanına ulaşılamaması) için de aynı formatta JSON yanıt
 - Katmanlı mimari: Controller → Service → Repository → Entity
+- Web arayüzü: bu ayın toplamı ve ay içi birikimli harcama çizgisi (bütçe belirlenirse bütçe temposuyla birlikte), tarayıcıda saklanan aylık bütçe ve kalan tutar, geçen ay / günlük ortalama / toplam özetleri, 6 ya da 12 aylık harcama grafiği, kategori dağılımı, gün gün tutarları gösteren aylık harcama takvimi ve haftanın günlerine göre dağılım, aranabilir ve sıralanabilir harcama tablosu
+- Grafikteki bir aya, takvimdeki bir güne ya da bir kategoriye tıklayınca tablo ona göre süzülür; etkin filtreler etiket olarak görünür ve tek tıkla kaldırılır
+- Harcama ekleme/düzenleme/silme (silme geri alınabilir), API'nin hata mesajları ilgili alanın altında gösterilir, tablo CSV olarak indirilebilir
+- Klavye kısayolları: `N` yeni harcama, `/` arama, `?` kısayol listesi; takvimde ok tuşlarıyla gezinme; mobil görünüm desteklenir
+- Swagger: tüm endpointler Türkçe açıklamalarıyla listelenir ve "Try it out" ile denenebilir
 
 ## Proje Yapısı
 
@@ -29,7 +40,10 @@ demo/src/main/java/com/example/demo
 ├── repository/   ExpenseRepository        → veritabanı erişimi (Spring Data JPA)
 ├── entity/       Expense                  → veritabanı tablosu ve doğrulama kuralları
 ├── validation/   MinDate, MinDateValidator → tarih için en eski sınır kuralı
-└── exception/    ExpenseNotFoundException, GlobalExceptionHandler → hata yönetimi
+├── exception/    ExpenseNotFoundException, GlobalExceptionHandler → hata yönetimi
+└── config/       OpenApiConfig            → Swagger sayfasının başlığı ve açıklaması
+
+demo/src/main/resources/static/index.html  → web arayüzü (ana sayfa)
 ```
 
 ## Kurulum ve Çalıştırma
@@ -41,7 +55,7 @@ git clone https://github.com/Elzemaltiokka/expense-tracker-api.git
 cd expense-tracker-api
 ```
 
-IntelliJ IDEA ile açarken `demo` klasörünü (pom.xml'in olduğu klasör) seçin.
+IntelliJ IDEA ile açarken `demo` klasörünü (pom.xml'in olduğu klasör) seçin. File → Project Structure → Project → SDK olarak Java 21 seçili olmalı; daha yeni bir JDK (ör. 27) ile Lombok derleme sırasında `ExceptionInInitializerError` verebiliyor.
 
 1. MySQL'in çalıştığından emin olun. `expense_tracker_db` veritabanı yoksa uygulama ilk açılışta kendisi oluşturur.
 2. Veritabanı şifresi koda yazılmaz, `DB_PASSWORD` ortam değişkeninden okunur:
@@ -56,7 +70,11 @@ cd demo
 ./mvnw spring-boot:run      # Windows (PowerShell): .\mvnw.cmd spring-boot:run
 ```
 
-Uygulama `http://localhost:8080` adresinde çalışır.
+Uygulama açıldıktan sonra:
+
+- Web arayüzü: `http://localhost:8080`
+- Swagger: `http://localhost:8080/swagger-ui.html`
+- API: `http://localhost:8080/api/expenses`
 
 ## Endpointler
 
@@ -107,6 +125,7 @@ Testler MySQL gerektirmez, bellekte çalışan H2 veritabanını kullanır:
 - `ExpenseServiceTest` ve `ExpenseControllerTest`: iş kuralları ve HTTP yanıtları (Mockito ile)
 - `ExpenseRepositoryTest`: kategori, tarih aralığı ve toplam sorguları H2 üzerinde
 - `ExpenseApiIntegrationTest`: ekle → listele → güncelle → sil akışının uçtan uca denenmesi
+- `WebArayuzVeSwaggerTest`: ana sayfanın, Swagger sayfasının ve API tanımının açılması
 
 ```bash
 cd demo
